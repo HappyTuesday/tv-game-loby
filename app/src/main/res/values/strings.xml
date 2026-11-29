@@ -25,4 +25,25 @@
     <string name="memory_triangle">三角形</string>
     <string name="memory_face_down">未翻开</string>
     <string name="memory_matched">%1$s，已配对</string>
+    <string name="maze_title">遥控迷宫</string>
+    <string name="maze_description">穿过迷宫，收集右下角的能量宝石。</string>
+    <string name="maze_choose">选择等级</string>
+    <string name="maze_level">等级 %1$d</string>
+    <string name="maze_select_help">左右选等级　·　确定出发</string>
+    <string name="maze_ranking">等级 %1$d 耗时榜</string>
+    <string name="maze_unranked">通关后，这里会留下你的成绩。</string>
+    <string name="maze_no_time">—</string>
+    <string name="maze_elapsed">本局耗时</string>
+    <string name="maze_best">最短耗时</string>
+    <string name="maze_distance">行进距离</string>
+    <string name="maze_steps">%1$d 格</string>
+    <string name="maze_rank">第 %1$d 名</string>
+    <string name="maze_untimed">本局未计时</string>
+    <string name="maze_destination">收集右下角的能量宝石</string>
+    <string name="maze_tap">轻按方向键　走一格</string>
+    <string name="maze_hold">长按方向键　滑到墙前</string>
+    <string name="maze_arrived">已收集能量宝石</string>
+    <string name="maze_again">再来一局</string>
+    <string name="maze_change_level">更换等级</string>
+    <string name="maze_location">机器人在第 %1$d 行、第 %2$d 列。能量宝石在右下角。</string>
 </resources>

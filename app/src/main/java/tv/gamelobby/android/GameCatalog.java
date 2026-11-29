@@ -2,13 +2,16 @@ package tv.gamelobby.android;
 
 import android.os.Bundle;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
 final class GameCatalog {
-    static final List<Entry> GAMES = Collections.singletonList(
+    static final List<Entry> GAMES = Collections.unmodifiableList(Arrays.asList(
             new Entry("memory-match", R.string.memory_title, R.string.memory_description,
-                    R.drawable.memory_preview, MemoryGame::new));
+                    R.drawable.memory_preview, MemoryGame::new),
+            new Entry("remote-maze", R.string.maze_title, R.string.maze_description,
+                    R.drawable.maze_preview, MazeGame::new)));
 
     private GameCatalog() {}
 

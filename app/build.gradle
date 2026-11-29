@@ -10,8 +10,8 @@ android {
         applicationId 'tv.gamelobby.android'
         minSdk 21
         targetSdk 34
-        versionCode 4
-        versionName '0.2.0'
+        versionCode 7
+        versionName '0.4.0'
     }
 
     compileOptions {
