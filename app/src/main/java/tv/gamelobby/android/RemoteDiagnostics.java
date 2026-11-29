@@ -1,0 +1,80 @@
+package tv.gamelobby.android;
+
+import android.content.res.Resources;
+import android.os.Build;
+import android.view.Display;
+import android.view.KeyEvent;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.Locale;
+
+final class RemoteDiagnostics {
+    private static final int HISTORY_LIMIT = 5;
+
+    private final Deque<String> history = new ArrayDeque<>();
+    private int presses;
+
+    static boolean isConfirm(int code) {
+        return code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER
+                || code == KeyEvent.KEYCODE_NUMPAD_ENTER;
+    }
+
+    static boolean isDirection(int code) {
+        return code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN
+                || code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT;
+    }
+
+    boolean record(KeyEvent event) {
+        int code = event.getKeyCode();
+        if (!isConfirm(code) && !isDirection(code) && code != KeyEvent.KEYCODE_BACK) {
+            return false;
+        }
+
+        int action = event.getAction();
+        if (action != KeyEvent.ACTION_DOWN && action != KeyEvent.ACTION_UP) {
+            return false;
+        }
+        int repeats = event.getRepeatCount();
+        if (action == KeyEvent.ACTION_DOWN && repeats == 0) {
+            presses++;
+        }
+
+        String key = KeyEvent.keyCodeToString(code).substring("KEYCODE_".length());
+        String detail = action == KeyEvent.ACTION_DOWN ? "r=" + repeats
+                : (event.getEventTime() - event.getDownTime()) + "ms";
+        String row = String.format(Locale.ROOT, "%-5s %-12s %2d %s",
+                action == KeyEvent.ACTION_DOWN ? "DOWN" : "UP", key, code, detail);
+        history.addFirst(row);
+        if (history.size() > HISTORY_LIMIT) {
+            history.removeLast();
+        }
+        return true;
+    }
+
+    String getEventText() {
+        StringBuilder text = new StringBuilder("按下次数 ").append(presses);
+        if (history.isEmpty()) {
+            return text.append("\n按方向键、确定键或返回键").toString();
+        }
+        for (String row : history) {
+            text.append('\n').append(row);
+        }
+        return text.toString();
+    }
+
+    static String deviceText(Resources resources, Display display, int width, int height) {
+        StringBuilder text = new StringBuilder(Build.MANUFACTURER).append("  ").append(Build.MODEL)
+                .append("\nAndroid ").append(Build.VERSION.RELEASE).append(" / API ")
+                .append(Build.VERSION.SDK_INT)
+                .append("\n系统版本 ").append(Build.DISPLAY);
+        if (Build.VERSION.SDK_INT >= 23 && display != null) {
+            Display.Mode mode = display.getMode();
+            text.append(String.format(Locale.ROOT, "\n显示模式 %d × %d / %.1f Hz",
+                    mode.getPhysicalWidth(), mode.getPhysicalHeight(), mode.getRefreshRate()));
+        }
+        return text.append("\n应用区域 ").append(width).append(" × ").append(height)
+                .append(" px / ").append(resources.getDisplayMetrics().densityDpi).append(" dpi")
+                .append("\nABI ").append(android.text.TextUtils.join(", ", Build.SUPPORTED_ABIS)).toString();
+    }
+}

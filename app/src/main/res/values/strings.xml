@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">游戏大厅</string>
+    <string name="lobby_help">方向键选择　·　确定键打开　·　返回键返回</string>
+    <string name="all_games">所有游戏</string>
+    <string name="play_game">开始游戏</string>
+    <string name="play_game_description">开始游戏，%1$s</string>
+    <string name="device_tools">遥控器与设备</string>
+    <string name="device_information">设备信息</string>
+    <string name="recent_keys">最近按键</string>
+    <string name="game_paused">游戏已暂停</string>
+    <string name="resume_game">继续玩</string>
+    <string name="back_to_lobby">回大厅</string>
+    <string name="stay_in_lobby">留在大厅</string>
+    <string name="confirm_exit">退出游戏大厅？</string>
+    <string name="exit_game_lobby">退出</string>
+    <string name="game_back_help">按返回键暂停</string>
+    <string name="memory_title">记忆翻牌</string>
+    <string name="memory_description">每次翻开两张牌，找出三对相同的图案。</string>
+    <string name="memory_restart">重新开始</string>
+    <string name="memory_win">全部配对成功！</string>
+    <string name="memory_progress">已配对 %1$d / %2$d</string>
+    <string name="memory_card_description">第 %1$d 张卡，%2$s</string>
+    <string name="memory_star">星星</string>
+    <string name="memory_circle">圆形</string>
+    <string name="memory_triangle">三角形</string>
+    <string name="memory_face_down">未翻开</string>
+    <string name="memory_matched">%1$s，已配对</string>
+</resources>

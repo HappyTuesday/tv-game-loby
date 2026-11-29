@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.GameLobby" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#111A2F</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:colorAccent">#FFD463</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>
