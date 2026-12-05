@@ -14,6 +14,14 @@ final class RemoteDiagnostics {
 
     private final Deque<String> history = new ArrayDeque<>();
     private int presses;
+    private static int mazeWidth, mazeHeight, drawWidth, drawHeight;
+
+    static void recordMazeSize(int width, int height, int pixelsWide, int pixelsHigh) {
+        mazeWidth = width;
+        mazeHeight = height;
+        drawWidth = pixelsWide;
+        drawHeight = pixelsHigh;
+    }
 
     static boolean isConfirm(int code) {
         return code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER
@@ -73,8 +81,13 @@ final class RemoteDiagnostics {
             text.append(String.format(Locale.ROOT, "\n显示模式 %d × %d / %.1f Hz",
                     mode.getPhysicalWidth(), mode.getPhysicalHeight(), mode.getRefreshRate()));
         }
-        return text.append("\n应用区域 ").append(width).append(" × ").append(height)
+        text.append("\n应用区域 ").append(width).append(" × ").append(height)
                 .append(" px / ").append(resources.getDisplayMetrics().densityDpi).append(" dpi")
-                .append("\nABI ").append(android.text.TextUtils.join(", ", Build.SUPPORTED_ABIS)).toString();
+                .append("\nABI ").append(android.text.TextUtils.join(", ", Build.SUPPORTED_ABIS));
+        if (drawWidth > 0) {
+            text.append("\n迷宫布局 ").append(mazeWidth).append(" × ").append(mazeHeight)
+                    .append(" px\n迷宫绘图 ").append(drawWidth).append(" × ").append(drawHeight).append(" px");
+        }
+        return text.toString();
     }
 }

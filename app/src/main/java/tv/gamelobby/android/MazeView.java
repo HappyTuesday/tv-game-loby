@@ -5,18 +5,25 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Point;
 import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.os.SystemClock;
+import android.view.Display;
+import android.view.Surface;
+import android.view.SurfaceHolder;
+import android.view.SurfaceView;
+import android.widget.FrameLayout;
 import android.view.View;
 
 import tv.gamelobby.android.MazeBoard.Direction;
 
 /** Draw in cell units so the whole map, including both endpoints, fits any TV viewport. */
 @SuppressLint("ViewConstructor") // This view is created by the session with its input-cancellation hook.
-final class MazeView extends View {
+final class MazeView extends FrameLayout implements SurfaceHolder.Callback {
     static final int MINT = 0xff9bffbf, AMBER = 0xffffb46c;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path walls = new Path();
@@ -26,6 +33,10 @@ final class MazeView extends View {
     private final Path glint = new Path();
 
     private final Runnable lostFocus;
+    private SurfaceView hdLayer;
+    private boolean surfaceDrawn, surfaceFailed;
+    private final Runnable frame = this::drawFrame;
+    private float surfaceScale = 1f;
     private MazeBoard board;
     private Shader floor;
     private boolean active, preview;
@@ -39,9 +50,7 @@ final class MazeView extends View {
         super(context);
         this.lostFocus = lostFocus;
         rover = context.getDrawable(R.drawable.maze_rover).mutate();
-        rover.setBounds(-48, -48, 48, 48);
         gem = context.getDrawable(R.drawable.maze_gem).mutate();
-        gem.setBounds(-50, -50, 50, 50);
         glint.moveTo(0, -1);
         glint.lineTo(.18f, -.2f);
         glint.lineTo(.8f, 0);
@@ -51,6 +60,7 @@ final class MazeView extends View {
         glint.lineTo(-.8f, 0);
         glint.lineTo(-.18f, -.2f);
         glint.close();
+        setWillNotDraw(false);
         setFocusable(true);
     }
 
@@ -69,7 +79,7 @@ final class MazeView extends View {
         }
         segment(w, 0, w, h);
         segment(0, h, w, h);
-        invalidate();
+        requestFrame();
     }
 
     private void segment(int x, int y, int endX, int endY) {
@@ -83,7 +93,7 @@ final class MazeView extends View {
             finishMotion();
             dockedAt = 0;
         }
-        invalidate();
+        requestFrame();
     }
 
     int animateMove(int origin, Direction direction, int count) {
@@ -93,13 +103,13 @@ final class MazeView extends View {
         bump = count == 0;
         duration = bump ? 145 : Math.min(440, 110 + (count - 1) * 48);
         began = SystemClock.uptimeMillis();
-        invalidate();
+        requestFrame();
         return duration;
     }
 
     void signalArrival() {
         dockedAt = SystemClock.uptimeMillis();
-        invalidate();
+        requestFrame();
     }
 
     private void finishMotion() {
@@ -115,12 +125,111 @@ final class MazeView extends View {
     }
 
     @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        Display display = getDisplay();
+        if (!surfaceFailed && Build.VERSION.SDK_INT >= 26 && display != null) {
+            Display.Mode mode = display.getMode();
+            Point logical = new Point();
+            display.getRealSize(logical);
+            surfaceScale = bufferScale(mode.getPhysicalWidth(), mode.getPhysicalHeight(), logical.x, logical.y);
+            if (surfaceScale > 1f) {
+                hdLayer = new SurfaceView(getContext());
+                hdLayer.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                hdLayer.getHolder().addCallback(this);
+                addView(hdLayer, new FrameLayout.LayoutParams(-1, -1));
+                sizeLayer(getWidth(), getHeight());
+            }
+        }
+        requestFrame();
+    }
+
+    static float bufferScale(int physicalW, int physicalH, int logicalW, int logicalH) {
+        if (physicalW < 3840 || physicalH < 2160 || logicalW <= 0 || logicalH <= 0) return 1f;
+        // Use the whole display for the ratio, not the narrower board or app window.
+        return Math.max(1f, Math.min(Math.min(3840f / logicalW, 2160f / logicalH),
+                Math.min((float) physicalW / logicalW, (float) physicalH / logicalH)));
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        sizeLayer(w, h);
+    }
+
+    private void sizeLayer(int w, int h) {
+        if (hdLayer != null && w > 0 && h > 0) {
+            hdLayer.getHolder().setFixedSize(Math.round(w * surfaceScale), Math.round(h * surfaceScale));
+        }
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        removeCallbacks(frame);
+        super.onDetachedFromWindow();
+        if (hdLayer != null) {
+            hdLayer.getHolder().removeCallback(this);
+            removeView(hdLayer);
+            hdLayer = null;
+        }
+        surfaceDrawn = false;
+    }
+
+    private void requestFrame() {
+        removeCallbacks(frame);
+        if (hdLayer == null || surfaceFailed) invalidate();
+        else if (isAttachedToWindow()) postOnAnimation(frame);
+    }
+
+    @Override public void surfaceCreated(SurfaceHolder holder) { }
+
+    @Override public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
+        if (hdLayer != null && holder == hdLayer.getHolder()) drawFrame();
+    }
+
+    @Override public void surfaceDestroyed(SurfaceHolder holder) {
+        removeCallbacks(frame);
+        surfaceDrawn = false;
+    }
+
+    private void drawFrame() {
+        if (hdLayer == null || surfaceFailed || !isShown() || Build.VERSION.SDK_INT < 26) return;
+        Surface surface = hdLayer.getHolder().getSurface();
+        if (!surface.isValid()) return;
+        try {
+            Canvas canvas = surface.lockHardwareCanvas();
+            try {
+                canvas.drawColor(0xffb9eee9);
+                drawBoard(canvas, canvas.getWidth(), canvas.getHeight());
+            } finally {
+                surface.unlockCanvasAndPost(canvas);
+            }
+            if (!surfaceDrawn) {
+                surfaceDrawn = true;
+                invalidate();
+            }
+        } catch (IllegalStateException | IllegalArgumentException | Surface.OutOfResourcesException e) {
+            surfaceFailed = true;
+            hdLayer.getHolder().removeCallback(this);
+            hdLayer.setVisibility(GONE);
+            surfaceDrawn = false;
+            removeCallbacks(frame);
+            invalidate();
+        }
+    }
+
+    @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        if (board == null) return;
+        if (!surfaceDrawn) drawBoard(canvas, getWidth(), getHeight());
+    }
+
+    private void drawBoard(Canvas canvas, int width, int height) {
+        if (board == null || width <= 0 || height <= 0) return;
+        RemoteDiagnostics.recordMazeSize(getWidth(), getHeight(), width, height);
         int w = board.level.columns, h = board.level.rows;
-        float availableX = getWidth() / (w + .54f);
-        float availableY = getHeight() / (h + .54f);
+        float availableX = width / (w + .54f);
+        float availableY = height / (h + .54f);
         float unit = Math.min(availableX, availableY);
         // Let corridors use the landscape viewport while keeping the robot and gem proportional.
         float cellWidth = Math.min(availableX, unit * 1.4f);
@@ -137,7 +246,7 @@ final class MazeView extends View {
             y += heading.dy * nudge;
         }
         canvas.save();
-        canvas.translate((getWidth() - w * cellWidth) / 2, (getHeight() - h * cellHeight) / 2);
+        canvas.translate((width - w * cellWidth) / 2, (height - h * cellHeight) / 2);
         canvas.scale(cellWidth, cellHeight);
         drawDeck(canvas, w, h);
         int sy = board.start / w;
@@ -150,7 +259,7 @@ final class MazeView extends View {
             canvas.save();
             canvas.translate(w - .5f, h - .5f);
             canvas.scale(unit / cellWidth, unit / cellHeight);
-            drawGem(canvas, pulse);
+            drawGem(canvas, pulse, unit);
             canvas.restore();
         }
         if (t < 1 && !bump) {
@@ -165,13 +274,19 @@ final class MazeView extends View {
         canvas.drawOval(-.39f, .18f, .39f, .4f, paint);
         float tilt = (float) Math.sin(t * Math.PI) * heading.dx * (bump ? -7 : 6);
         canvas.rotate(tilt);
-        canvas.scale(.0104f, .0104f);
-        rover.draw(canvas);
+        drawSprite(canvas, rover, unit);
         canvas.restore();
         canvas.restore();
         if (active && isShown()) {
-            if (t < 1 || arriving) postInvalidateOnAnimation();
-            else if (!board.won()) postInvalidateDelayed(preview ? 90 : 55);
+            long delay = t < 1 || arriving ? 0 : preview ? 90 : 55;
+            if (t < 1 || arriving || !board.won()) {
+                if (hdLayer != null && !surfaceFailed) {
+                    removeCallbacks(frame);
+                    postOnAnimationDelayed(frame, delay);
+                } else {
+                    postInvalidateDelayed(delay);
+                }
+            }
         }
     }
 
@@ -214,7 +329,7 @@ final class MazeView extends View {
         paint.setStyle(Paint.Style.FILL);
     }
 
-    private void drawGem(Canvas c, float phase) {
+    private void drawGem(Canvas c, float phase, float unit) {
         double angle = phase * 2 * Math.PI;
         float wave = (float) Math.cos(angle);
         c.save();
@@ -226,15 +341,22 @@ final class MazeView extends View {
         color(0x77382113);
         c.drawOval(-.21f, .29f, .21f, .36f, paint);
         c.translate(0, -.025f + .029f * wave);
-        c.save();
-        c.scale(.01f, .01f);
-        gem.draw(c);
-        c.restore();
+        drawSprite(c, gem, unit);
 
         // Follow the crown edge with a soft glint, then let the other edge catch the light.
         float sweep = .5f - .5f * wave;
         drawGlint(c, -.20f + .39f * sweep, -.32f, .065f + .07f * sweep);
         drawGlint(c, -.35f, -.12f, .045f + .065f * (1 - sweep));
+        c.restore();
+    }
+
+    // Size the vector cache in output pixels even when the robot is tilted.
+    private static void drawSprite(Canvas c, Drawable sprite, float unit) {
+        int half = Math.max(1, Math.round(unit * .5f));
+        sprite.setBounds(-half, -half, half, half);
+        c.save();
+        c.scale(.5f / half, .5f / half);
+        sprite.draw(c);
         c.restore();
     }
 
