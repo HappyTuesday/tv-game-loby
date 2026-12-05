@@ -1,0 +1,8 @@
+<resources>
+    <item name="first_option" type="id"/>
+    <string name="robot_title">机器人闯关</string>
+    <string name="robot_description">启动开关，躲开巡逻机器人，穿过能量门拿到宝石。</string>
+    <string name="robot_loading">正在进入能量工坊…</string>
+    <string name="robot_gl_required">能量工坊需要 OpenGL ES 3.0。按返回键可选择回大厅。</string>
+    <string name="robot_help">方向键移动　·　确定键启动开关　·　返回键暂停</string>
+</resources>

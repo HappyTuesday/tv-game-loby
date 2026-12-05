@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[node name="Gem" type="Node2D"]
+
+[node name="Plinth" type="Polygon2D" parent="."]
+color = Color(0.196, 0.349, 0.404, 1)
+polygon = PackedVector2Array(-30,11,0,-2,30,11,0,25)
+
+[node name="Crystal" type="Polygon2D" parent="."]
+color = Color(0.961, 0.678, 0.255, 1)
+polygon = PackedVector2Array(-23,-8,-12,-23,13,-23,24,-8,0,19)
+
+[node name="Crown" type="Polygon2D" parent="."]
+color = Color(1.000, 0.945, 0.682, 1)
+polygon = PackedVector2Array(-23,-8,-12,-23,13,-23,24,-8)
+
+[node name="Facet" type="Polygon2D" parent="."]
+color = Color(1.000, 0.831, 0.369, 1)
+polygon = PackedVector2Array(-10,-8,0,-23,11,-8,0,19)
+
+[node name="Glint" type="Polygon2D" parent="."]
+color = Color(1.000, 0.976, 0.867, 1)
+polygon = PackedVector2Array(21,-28,24,-36,27,-28,34,-25,27,-23,24,-15,21,-23,15,-25)

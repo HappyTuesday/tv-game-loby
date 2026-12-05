@@ -2,7 +2,7 @@
 
 ## 产品背景
 
-游戏大厅是给孩子玩的电视小游戏集合，先适配小米电视，通过单个 APK 在目标电视上安装和调试。孩子用原装遥控器从大厅选游戏、游玩、暂停和返回。当前版本包含两个离线游戏：六张牌记忆翻牌和遥控迷宫。设备信息和按键日志从大厅右上角的「遥控器与设备」打开。
+游戏大厅是给孩子玩的电视小游戏集合，先适配小米电视，通过单个 APK 在目标电视上安装和调试。孩子用原装遥控器从大厅选游戏、游玩、暂停和返回。当前版本包含三个离线游戏：六张牌记忆翻牌、遥控迷宫和机器人闯关。设备信息和按键日志从大厅右上角的「遥控器与设备」打开。
 
 ## 产品名称、图标和说明
 
@@ -13,7 +13,7 @@
 
 ## 工程与构建
 
-- Android 原生 Java 工程，界面使用标准 Android View 和 Button，代码以 Java 8 语言级别编译。当前没有第三方运行时依赖、原生库或应用权限声明，翻牌可以离线运行。
+- Android 原生 Java 工程，界面使用标准 Android View 和 Button，代码以 Java 8 语言级别编译。机器人闯关通过 Godot 4.4.1 Android AAR 和 AndroidX Fragment 加载离线资源。APK 带 ARMv7、ARM64 引擎库，未申请网络或存储权限。
 - 单模块 `:app`，应用 ID 和 Java 命名空间均为 `tv.gamelobby.android`。Gradle Wrapper 8.13、Android Gradle Plugin 8.12.0、`compileSdk 35`、`targetSdk 34`、`minSdk 21`。使用 JDK 17 或 21、Android SDK Platform 35 和 Build Tools 35.0.0。
 - `app/src/main/AndroidManifest.xml` 声明横屏，并保留 `LEANBACK_LAUNCHER` 和 `LAUNCHER` 入口。触摸屏为可选设备能力。
 - `MainActivity.java` 管理页面导航、通用暂停、应用生命周期和确定键处理。`LobbyView.java` 根据 `GameCatalog.java` 渲染游戏介绍与可横向滚动的游戏列表。`RemoteDiagnostics.java` 记录最近五条按键事件和设备信息。`MemoryGame.java` 实现牌局界面与配对翻回计时，`MemoryBoard.java` 管理规则与局内状态。
@@ -43,7 +43,7 @@
 
 - **小米真机**已成功安装并运行 0.1.0。用户照片显示型号 `MiTV-ASTRO`，Android 14（API 34），系统构建版本 `UD2A.240505.001.W1.OS4.0.1.0.USTAATV`。
 - 真机上报显示模式为 3840 × 2160 @ 60 Hz，应用布局区域为 1920 × 1080 px、320 dpi，约 960 × 540 dp。用 dp 布局，以该应用区域验证文字和焦点框，避免按 4K 屏幕像素硬编码界面。60 Hz 是设备显示模式，游戏帧率需单独实测。
-- 真机上报 ABI 为 `armeabi-v7a`、`armeabi`。现有 Java APK 无需按 ABI 分包。以后引入游戏引擎、JNI 或包含 `.so` 的依赖时，面向该电视的安装包必须包含 `armeabi-v7a` 版本，仅提供 `arm64-v8a` 的原生库无法在这台电视上使用。
+- 真机上报 ABI 为 `armeabi-v7a`、`armeabi`。0.5.0 的单 APK 已包含两种 ARM 架构。更新游戏引擎、JNI 或包含 `.so` 的依赖时，面向该电视的安装包必须包含 `armeabi-v7a` 版本，仅提供 `arm64-v8a` 的原生库无法在这台电视上使用。
 - 真机照片捕捉到确定键 `KEYCODE_DPAD_CENTER`（23）和右键 `KEYCODE_DPAD_RIGHT`（22）的按下及松开。诊断面板的 `UP` / `DOWN` 表示松开 / 按下，`r=` 表示重复次数，毫秒数为按住时长。
 - **Android TV 14 模拟器**已验证安装、电视启动入口、四个方向键、`DPAD_CENTER`、`ENTER`、`NUMPAD_ENTER`、确定键长按、暂停恢复焦点、回大厅、通关和重新开始。
 - **0.2.0** 已在 Android TV 14 模拟器复验大厅默认焦点、游戏目录、诊断入口、长按、暂停和通关。系统销毁并重建 Activity 后，牌面和焦点可恢复。
@@ -70,6 +70,12 @@
 2. 先画出遥控器的焦点路径。棋盘、横向列表和暂停菜单有明确的邻接关系时，用 `setNextFocus…Id` 固定方向，并使边缘按键停在可预期的位置。恢复时保存稳定的游戏 ID 和控件索引（或业务 ID），页面重建后再请求对应控件的焦点。校验「从游戏卡片进入 → 暂停 → 回大厅」能回到原卡片。
 3. 按键到达与游戏响应可以分别排查。先在「遥控器与设备」确认键值和 DOWN/UP，再检查控件焦点、事件是否被消费以及点击回调。标准按钮沿用 Activity 的确定键处理，在同一按键、同一设备、同一次按压对应的松开事件到达时触发一次。自定义实时玩法若消费方向或确定键，应成对处理按下与松开，并在暂停时清空持续按键状态。
 4. 让 `pause()` 和 `resume()` 可重复调用。暂停时取消待执行回调，并保存剩余时长。恢复时只重新调度一次。翻牌用 `SystemClock.uptimeMillis()` 计算短延时，保存在 `Bundle` 中的是剩余时间、牌面和焦点索引。分别测试游戏内暂停、系统 Home 后重新打开，以及 Activity 重建，避免恢复时重复计时或丢失局面。
+
+### Godot 房间的接入与调试
+
+机器人闯关的场景源码在 `games/robot-room`，更新场景后用同版本编辑器运行该目录里的 `pack.sh`，与源码一同提交生成的 PCK。4.4.1 从 APK assets 加载主包时，裸文件名会报 `Cannot open resource pack`，应使用 `res://workshop.pck`。Android 使用独立的 `:robot` 进程，回大厅时释放引擎。调试版打包曾因 Gradle 默认堆不足在 `packageDebug` 失败，项目已将 Gradle 堆设为 2 GiB。
+
+从暂停菜单按 Home 并让系统回收后台进程后，引擎重新创建时菜单可能失焦。暂停期间隐藏局内布局，窗口重新获得焦点后检查菜单焦点。回归时既要核对恢复的门和巡逻位置，也要用遥控器直接按确定继续。绘图尺寸以 GL surface 回调和 Godot 窗口为准，测量方法、包体与机型限制见[机器人闯关验证记录](docs/robot-room.md)。
 
 ### 迷宫清晰度的验证
 

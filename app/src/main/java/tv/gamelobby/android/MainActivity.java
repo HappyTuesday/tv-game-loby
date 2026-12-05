@@ -3,7 +3,6 @@ package tv.gamelobby.android;
 import android.app.Activity;
 import android.graphics.Typeface;
 import android.os.Bundle;
-import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.Button;
@@ -181,6 +180,14 @@ public final class MainActivity extends Activity implements LobbyView.Listener {
         showGame();
     }
 
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == RobotGame.REQUEST) {
+            showLobby();
+        }
+    }
+
     private void showLobby() {
         game = null;
         lobby = new LobbyView(ui, selected, this);
@@ -210,22 +217,9 @@ public final class MainActivity extends Activity implements LobbyView.Listener {
 
     private void showOptions(Screen next, int title, int firstLabel, Runnable firstAction,
             int secondLabel, Runnable secondAction) {
-        FrameLayout page = new FrameLayout(this);
-        LinearLayout panel = ui.column();
-        panel.setBackground(ui.rounded(TvUi.PANEL, 23, TvUi.BORDER));
-        ui.inset(panel, 24, 22);
-        page.addView(panel, new FrameLayout.LayoutParams(ui.dp(350), -2, Gravity.CENTER));
-        ui.line(panel, getText(title), 26, TvUi.TEXT, true, 13);
-        Button first = ui.button(firstLabel, 18, true, firstAction);
-        Button second = ui.button(secondLabel, 17, false, secondAction);
-        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, ui.dp(45));
-        actionParams.bottomMargin = ui.dp(8);
-        panel.addView(first, actionParams);
-        panel.addView(second, new LinearLayout.LayoutParams(-1, ui.dp(45)));
-        first.setNextFocusDownId(second.getId());
-        second.setNextFocusUpId(first.getId());
-        show(next, page);
-        first.requestFocus();
+        View options = ui.options(title, firstLabel, firstAction, secondLabel, secondAction);
+        show(next, options);
+        options.findViewById(R.id.first_option).requestFocus();
     }
 
     @Override

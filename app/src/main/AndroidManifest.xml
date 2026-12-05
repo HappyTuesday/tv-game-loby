@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
@@ -10,6 +11,11 @@
         android:isGame="true"
         android:label="@string/app_name"
         android:theme="@style/Theme.GameLobby">
+        <!-- All resources are packaged locally. The AAR's expansion downloader is unused. -->
+        <service android:name="org.godotengine.godot.GodotDownloaderService" tools:node="remove" />
+        <activity android:name=".RobotActivity" android:exported="false"
+            android:process=":robot" android:screenOrientation="landscape"
+            android:configChanges="orientation|screenSize|keyboardHidden|keyboard|navigation|screenLayout|density|uiMode" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[node name="Pilot" type="Node2D"]
+
+[node name="Shadow" type="Polygon2D" parent="."]
+color = Color(0.094, 0.204, 0.251, 1)
+polygon = PackedVector2Array(-31,17, 31,17, 31,30, -31,30)
+
+[node name="LeftWheel" type="Polygon2D" parent="."]
+color = Color(0.129, 0.196, 0.239, 1)
+polygon = PackedVector2Array(-29,-1, -17,-1, -17,27, -29,27)
+
+[node name="RightWheel" type="Polygon2D" parent="."]
+color = Color(0.129, 0.196, 0.239, 1)
+polygon = PackedVector2Array(17,-1, 29,-1, 29,27, 17,27)
+
+[node name="Aerial" type="Polygon2D" parent="."]
+color = Color(0.980, 0.835, 0.439, 1)
+polygon = PackedVector2Array(-2,-32, 2,-32, 2,-22, -2,-22)
+
+[node name="Beacon" type="Polygon2D" parent="."]
+color = Color(0.984, 0.867, 0.541, 1)
+polygon = PackedVector2Array(-5,-36, 5,-36, 5,-28, -5,-28)
+
+[node name="Case" type="Polygon2D" parent="."]
+color = Color(0.463, 0.886, 0.769, 1)
+polygon = PackedVector2Array(-28,-17,-20,-24,18,-24,28,-16,28,13,19,21,-19,21,-28,13)
+
+[node name="Highlight" type="Polygon2D" parent="."]
+color = Color(0.761, 1.000, 0.867, 1)
+polygon = PackedVector2Array(-18,-21, 17,-21, 17,-18, -18,-18)
+
+[node name="Visor" type="Polygon2D" parent="."]
+color = Color(0.106, 0.204, 0.275, 1)
+polygon = PackedVector2Array(-21,-12,20,-12,20,5,14,11,-15,11,-21,5)
+
+[node name="EyeL" type="Polygon2D" parent="."]
+color = Color(1.000, 0.835, 0.427, 1)
+polygon = PackedVector2Array(-15,-5, -7,-5, -7,3, -15,3)
+
+[node name="EyeR" type="Polygon2D" parent="."]
+color = Color(1.000, 0.835, 0.427, 1)
+polygon = PackedVector2Array(7,-5, 15,-5, 15,3, 7,3)
+
+[node name="Vent" type="Polygon2D" parent="."]
+color = Color(0.204, 0.337, 0.392, 1)
+polygon = PackedVector2Array(-6,14, 6,14, 6,17, -6,17)

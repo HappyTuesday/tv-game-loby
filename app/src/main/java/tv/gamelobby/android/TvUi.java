@@ -8,6 +8,7 @@ import android.graphics.drawable.StateListDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -97,6 +98,28 @@ final class TvUi {
         button.setBackground(background);
         button.setTextColor(new ColorStateList(new int[][]{focused, normal},
                 new int[]{BACKGROUND, color}));
+    }
+
+    FrameLayout options(int title, int firstLabel, Runnable firstAction,
+            int secondLabel, Runnable secondAction) {
+        FrameLayout page = new FrameLayout(context);
+        LinearLayout panel = column();
+        panel.setBackground(rounded(TvUi.PANEL, 23, TvUi.BORDER));
+        inset(panel, 24, 22);
+        page.addView(panel, new FrameLayout.LayoutParams(dp(350), -2, Gravity.CENTER));
+        line(panel, context.getText(title), 26, TvUi.TEXT, true, 13);
+        Button first = button(firstLabel, 18, true, firstAction);
+        first.setId(R.id.first_option);
+        Button second = button(secondLabel, 17, false, secondAction);
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, dp(45));
+        actionParams.bottomMargin = dp(8);
+        panel.addView(first, actionParams);
+        panel.addView(second, new LinearLayout.LayoutParams(-1, dp(45)));
+        first.setNextFocusDownId(second.getId());
+        second.setNextFocusUpId(first.getId());
+        page.setBackgroundColor(BACKGROUND);
+        first.requestFocus();
+        return page;
     }
 
     GradientDrawable rounded(int fill, int radius, int border) {

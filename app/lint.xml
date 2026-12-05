@@ -1,0 +1,7 @@
+<lint>
+    <!-- The official AAR includes this optional OBB downloader. The offline host removes
+         its service from the merged manifest and never configures expansion downloads. -->
+    <issue id="NotificationPermission">
+        <ignore regexp="com\.google\.android\.vending\.expansion\.downloader\.SystemFacade" />
+    </issue>
+</lint>

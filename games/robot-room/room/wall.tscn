@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[node name="Wall" type="Node2D"]
+
+[node name="Frame" type="Polygon2D" parent="."]
+color = Color(0.071, 0.184, 0.255, 1)
+polygon = PackedVector2Array(-44,-44, 44,-44, 44,44, -44,44)
+
+[node name="Slab" type="Polygon2D" parent="."]
+color = Color(0.286, 0.455, 0.525, 1)
+polygon = PackedVector2Array(-42,-38,-36,-43,35,-43,42,-36,42,36,36,42,-36,42,-42,36)
+
+[node name="Bevel" type="Polygon2D" parent="."]
+color = Color(0.447, 0.584, 0.635, 1)
+polygon = PackedVector2Array(-35,-39, 35,-39, 35,-34, -35,-34)
+
+[node name="Recess" type="Polygon2D" parent="."]
+color = Color(0.204, 0.345, 0.404, 1)
+polygon = PackedVector2Array(-31,-27, 31,-27, 31,25, -31,25)
+
+[node name="FluteA" type="Polygon2D" parent="."]
+color = Color(0.329, 0.475, 0.533, 1)
+polygon = PackedVector2Array(-23,-14, 23,-14, 23,-9, -23,-9)
+
+[node name="FluteB" type="Polygon2D" parent="."]
+color = Color(0.329, 0.475, 0.533, 1)
+polygon = PackedVector2Array(-23,-2, 23,-2, 23,3, -23,3)
+
+[node name="FluteC" type="Polygon2D" parent="."]
+color = Color(0.329, 0.475, 0.533, 1)
+polygon = PackedVector2Array(-23,10, 23,10, 23,15, -23,15)

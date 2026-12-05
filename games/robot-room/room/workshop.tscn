@@ -1,0 +1,64 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://room/workshop.gd" id="room"]
+[ext_resource type="Script" path="res://room/floor.gd" id="floor"]
+[ext_resource type="PackedScene" path="res://room/pilot.tscn" id="pilot"]
+[ext_resource type="PackedScene" path="res://room/switch.tscn" id="switch"]
+[ext_resource type="PackedScene" path="res://room/gate.tscn" id="gate"]
+[ext_resource type="PackedScene" path="res://room/gem.tscn" id="gem"]
+[ext_resource type="PackedScene" path="res://room/patrol.tscn" id="patrol"]
+[ext_resource type="PackedScene" path="res://room/wall.tscn" id="wall"]
+
+[node name="Workshop" type="Node2D"]
+script = ExtResource("room")
+
+[node name="Floor" type="Node2D" parent="."]
+script = ExtResource("floor")
+
+[node name="Tracks" type="Node2D" parent="."]
+
+[node name="Wire" type="Line2D" parent="Tracks"]
+width = 4.0
+joint_mode = 2
+
+[node name="Rail" type="Line2D" parent="Tracks"]
+width = 6.0
+default_color = Color(0.68, 0.47, 0.39, 1)
+begin_cap_mode = 2
+end_cap_mode = 2
+
+[node name="Walls" type="Node2D" parent="."]
+
+[node name="Panel0" parent="Walls" instance=ExtResource("wall")]
+position = Vector2(612, 64)
+
+[node name="Panel1" parent="Walls" instance=ExtResource("wall")]
+position = Vector2(612, 152)
+
+[node name="Panel3" parent="Walls" instance=ExtResource("wall")]
+position = Vector2(612, 328)
+
+[node name="Panel4" parent="Walls" instance=ExtResource("wall")]
+position = Vector2(612, 416)
+
+[node name="Switch" parent="." instance=ExtResource("switch")]
+position = Vector2(260, 152)
+
+[node name="Gate" parent="." instance=ExtResource("gate")]
+position = Vector2(612, 240)
+
+[node name="Gem" parent="." instance=ExtResource("gem")]
+position = Vector2(788, 240)
+
+[node name="Patrol" parent="." instance=ExtResource("patrol")]
+position = Vector2(436, 152)
+
+[node name="Pilot" parent="." instance=ExtResource("pilot")]
+position = Vector2(172, 240)
+
+[node name="Impact" type="Line2D" parent="."]
+visible = false
+width = 4.0
+closed = true
+default_color = Color(1, 0.78, 0.35, 1)
+points = PackedVector2Array(-34,-26,-20,-35,23,-35,35,-20,35,22,20,35,-22,35,-35,21)

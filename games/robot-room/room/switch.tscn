@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[node name="Switch" type="Node2D"]
+
+[node name="Base" type="Polygon2D" parent="."]
+color = Color(0.086, 0.227, 0.275, 1)
+polygon = PackedVector2Array(-29,-16,-19,-24,19,-24,29,-16,29,18,19,26,-19,26,-29,18)
+
+[node name="Rim" type="Polygon2D" parent="."]
+color = Color(0.796, 0.651, 0.333, 1)
+polygon = PackedVector2Array(-23,-18, 23,-18, 23,18, -23,18)
+
+[node name="Plate" type="Polygon2D" parent="."]
+color = Color(1.000, 0.894, 0.537, 1)
+polygon = PackedVector2Array(-19,-15, 19,-15, 19,12, -19,12)
+
+[node name="Bolt" type="Polygon2D" parent="."]
+color = Color(0.573, 0.384, 0.145, 1)
+polygon = PackedVector2Array(1,-12,-9,1,-2,1,-4,11,10,-3,2,-3)
