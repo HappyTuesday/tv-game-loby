@@ -297,7 +297,7 @@ final class MazeGame implements GameSession {
     }
 
     @Override public boolean onKeyEvent(KeyEvent event) {
-        MazeBoard.Direction direction = direction(event.getKeyCode());
+        MazeBoard.Direction direction = RemoteDiagnostics.direction(event.getKeyCode());
         if (direction == null) return false;
         boolean same = pressed == direction && device == event.getDeviceId()
                 && downTime == event.getDownTime();
@@ -320,16 +320,6 @@ final class MazeGame implements GameSession {
             clearPress();
         }
         return true;
-    }
-
-    private static MazeBoard.Direction direction(int key) {
-        switch (key) {
-            case KeyEvent.KEYCODE_DPAD_UP: return MazeBoard.Direction.UP;
-            case KeyEvent.KEYCODE_DPAD_RIGHT: return MazeBoard.Direction.RIGHT;
-            case KeyEvent.KEYCODE_DPAD_DOWN: return MazeBoard.Direction.DOWN;
-            case KeyEvent.KEYCODE_DPAD_LEFT: return MazeBoard.Direction.LEFT;
-            default: return null;
-        }
     }
 
     private void glide() {

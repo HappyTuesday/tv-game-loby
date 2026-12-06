@@ -24,18 +24,28 @@ final class RemoteDiagnostics {
     }
 
     static boolean isConfirm(int code) {
-        return code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER
+        return code == KeyEvent.KEYCODE_BUTTON_A || code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER
                 || code == KeyEvent.KEYCODE_NUMPAD_ENTER;
     }
 
     static boolean isDirection(int code) {
-        return code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN
-                || code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT;
+        return direction(code) != null;
+    }
+
+    static MazeBoard.Direction direction(int key) {
+        switch (key) {
+            case KeyEvent.KEYCODE_DPAD_UP: return MazeBoard.Direction.UP;
+            case KeyEvent.KEYCODE_DPAD_RIGHT: return MazeBoard.Direction.RIGHT;
+            case KeyEvent.KEYCODE_DPAD_DOWN: return MazeBoard.Direction.DOWN;
+            case KeyEvent.KEYCODE_DPAD_LEFT: return MazeBoard.Direction.LEFT;
+            default: return null;
+        }
     }
 
     boolean record(KeyEvent event) {
         int code = event.getKeyCode();
-        if (!isConfirm(code) && !isDirection(code) && code != KeyEvent.KEYCODE_BACK) {
+        if (!isConfirm(code) && !isDirection(code) && code != KeyEvent.KEYCODE_BACK
+                && code != KeyEvent.KEYCODE_BUTTON_B) {
             return false;
         }
 
@@ -51,7 +61,7 @@ final class RemoteDiagnostics {
         String key = KeyEvent.keyCodeToString(code).substring("KEYCODE_".length());
         String detail = action == KeyEvent.ACTION_DOWN ? "r=" + repeats
                 : (event.getEventTime() - event.getDownTime()) + "ms";
-        String row = String.format(Locale.ROOT, "%-5s %-12s %2d %s",
+        String row = String.format(Locale.ROOT, "#%d %-4s %s %d %s", event.getDeviceId(),
                 action == KeyEvent.ACTION_DOWN ? "DOWN" : "UP", key, code, detail);
         history.addFirst(row);
         if (history.size() > HISTORY_LIMIT) {

@@ -11,7 +11,9 @@ final class GameCatalog {
             new Entry("memory-match", R.string.memory_title, R.string.memory_description,
                     R.drawable.memory_preview, MemoryGame::new),
             new Entry("remote-maze", R.string.maze_title, R.string.maze_description,
-                    R.drawable.maze_preview, MazeGame::new)));
+                    R.drawable.maze_preview, MazeGame::new),
+            new Entry("maze-race", R.string.race_title, R.string.race_description,
+                    R.drawable.race_preview, MazeRaceGame::new)));
 
     private GameCatalog() {}
 

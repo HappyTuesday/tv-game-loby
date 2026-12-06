@@ -38,6 +38,21 @@ final class MazeView extends FrameLayout implements SurfaceHolder.Callback {
     private final Runnable frame = this::drawFrame;
     private float surfaceScale = 1f;
     private MazeBoard board;
+    private MazeRace race;
+    private final Paint tokenLabel = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    void setRace(MazeRace race) {
+        this.race = race;
+        tokenLabel.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        tokenLabel.setTextAlign(Paint.Align.CENTER);
+        tokenLabel.setColor(TvUi.BACKGROUND);
+        setBoard(race.course, false);
+    }
+
+    void refreshRace() {
+        requestFrame();
+    }
+
     private Shader floor;
     private boolean active, preview;
     private int from, to;
@@ -262,6 +277,11 @@ final class MazeView extends FrameLayout implements SurfaceHolder.Callback {
             drawGem(canvas, pulse, unit);
             canvas.restore();
         }
+        if (race != null) {
+            drawRacers(canvas, w, unit, cellWidth, cellHeight);
+            canvas.restore();
+            return;
+        }
         if (t < 1 && !bump) {
             line(canvas, from % w + .5f, from / w + .5f, x, y, .11f, 0x885af2d0);
         }
@@ -287,6 +307,27 @@ final class MazeView extends FrameLayout implements SurfaceHolder.Callback {
                     postInvalidateDelayed(delay);
                 }
             }
+        }
+    }
+
+    private void drawRacers(Canvas canvas, int w, float unit, float cellWidth, float cellHeight) {
+        boolean together = race.position(0) == race.position(1);
+        for (int p = 0; p < 2; p++) {
+            int cell = race.position(p);
+            float offset = together ? (p == 0 ? -.23f : .23f) : 0;
+            canvas.save();
+            canvas.translate(cell % w + .5f + offset, cell / w + .5f);
+            // Draw the number in output pixels, including on the physical-resolution surface.
+            canvas.scale(1f / cellWidth, 1f / cellHeight);
+            float radius = unit * (together ? .205f : .33f);
+            color(TvUi.BACKGROUND);
+            canvas.drawCircle(0, 0, radius, paint);
+            color(p == 0 ? MINT : AMBER);
+            canvas.drawCircle(0, 0, radius * .85f, paint);
+            tokenLabel.setTextSize(radius * 1.3f);
+            canvas.drawText(p == 0 ? "1" : "2", 0,
+                    -(tokenLabel.ascent() + tokenLabel.descent()) / 2, tokenLabel);
+            canvas.restore();
         }
     }
 

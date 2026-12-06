@@ -5,6 +5,7 @@ import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
@@ -128,6 +129,26 @@ public final class MainActivity extends Activity implements LobbyView.Listener {
                 target.performClick();
             }
         }
+        return true;
+    }
+
+    @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        return (foreground && screen == Screen.GAME && game.onMotionEvent(event))
+                || super.dispatchGenericMotionEvent(event);
+    }
+
+    @Override
+    public boolean onKeyDown(int code, KeyEvent event) {
+        if (code != KeyEvent.KEYCODE_BUTTON_B) return super.onKeyDown(code, event);
+        if (event.getRepeatCount() == 0) event.startTracking();
+        return true;
+    }
+
+    @Override
+    public boolean onKeyUp(int code, KeyEvent event) {
+        if (code != KeyEvent.KEYCODE_BUTTON_B) return super.onKeyUp(code, event);
+        if (event.isTracking() && !event.isCanceled()) onBackPressed();
         return true;
     }
 

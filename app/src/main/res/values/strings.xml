@@ -46,4 +46,14 @@
     <string name="maze_again">再来一局</string>
     <string name="maze_change_level">更换等级</string>
     <string name="maze_location">机器人在第 %1$d 行、第 %2$d 列。能量宝石在右下角。</string>
+    <string name="race_title">双人竞速迷宫</string>
+    <string name="race_description">两只手柄，同一起点。谁先拿到宝石，谁就获胜！</string>
+    <string name="race_join">每只手柄按 A 加入，两人到齐就出发</string>
+    <string name="race_empty">玩家 %1$d　待加入</string>
+    <string name="race_ready">玩家 %1$d　已就位</string>
+    <string name="race_go">出发！抢先到达右下角的宝石</string>
+    <string name="race_win">玩家 %1$d 获胜！</string>
+    <string name="race_pause">按 B 或返回键暂停</string>
+    <string name="race_controls">十字键或左摇杆移动，按住连续走</string>
+    <string name="race_locations">玩家 1 在第 %1$d 行第 %2$d 列，玩家 2 在第 %3$d 行第 %4$d 列。终点在右下角。</string>
 </resources>
