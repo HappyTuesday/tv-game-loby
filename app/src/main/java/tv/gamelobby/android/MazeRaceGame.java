@@ -133,11 +133,6 @@ final class MazeRaceGame implements GameSession, InputManager.InputDeviceListene
         return state;
     }
 
-    private static boolean controller(InputDevice device) {
-        return device != null && !device.isVirtual() && (device.supportsSource(InputDevice.SOURCE_GAMEPAD)
-                || device.supportsSource(InputDevice.SOURCE_JOYSTICK));
-    }
-
     private Player assigned(int id) {
         for (Player p : players) {
             if (p.id != EMPTY && p.id == id) return p;
@@ -173,7 +168,7 @@ final class MazeRaceGame implements GameSession, InputManager.InputDeviceListene
     private void checkDevice(int id) {
         Player p = assigned(id);
         InputDevice device = inputs.getInputDevice(id);
-        if (p != null && (!controller(device) || !device.getDescriptor().equals(p.descriptor))) {
+        if (p != null && (!RemoteDiagnostics.isGamepad(device) || !device.getDescriptor().equals(p.descriptor))) {
             onInputDeviceRemoved(id);
         }
     }
@@ -183,7 +178,7 @@ final class MazeRaceGame implements GameSession, InputManager.InputDeviceListene
         int code = event.getKeyCode();
         int id = event.getDeviceId();
         if (RemoteDiagnostics.isConfirm(code)) {
-            if (active && !ready() && controller(event.getDevice())) {
+            if (active && !ready() && RemoteDiagnostics.isGamepad(event.getDevice())) {
                 if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
                     joins.put(id, new KeyEvent(event));
                 } else if (event.getAction() == KeyEvent.ACTION_UP) {

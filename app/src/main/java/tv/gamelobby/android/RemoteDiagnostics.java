@@ -4,6 +4,7 @@ import android.content.res.Resources;
 import android.os.Build;
 import android.view.Display;
 import android.view.KeyEvent;
+import android.view.InputDevice;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -42,13 +43,18 @@ final class RemoteDiagnostics {
         }
     }
 
-    boolean record(KeyEvent event) {
-        int code = event.getKeyCode();
-        if (!isConfirm(code) && !isDirection(code) && code != KeyEvent.KEYCODE_BACK
-                && code != KeyEvent.KEYCODE_BUTTON_B) {
-            return false;
-        }
+    static boolean isGamepad(InputDevice device) {
+        return device != null && !device.isVirtual() && (device.supportsSource(InputDevice.SOURCE_GAMEPAD)
+                || device.supportsSource(InputDevice.SOURCE_JOYSTICK));
+    }
 
+    static boolean isDiagnosticKey(int code) {
+        return isConfirm(code) || isDirection(code) || code == KeyEvent.KEYCODE_BACK
+                || KeyEvent.isGamepadButton(code);
+    }
+
+    boolean record(KeyEvent event, boolean testingGamepad) {
+        if (!testingGamepad && !isDiagnosticKey(event.getKeyCode())) return false;
         int action = event.getAction();
         if (action != KeyEvent.ACTION_DOWN && action != KeyEvent.ACTION_UP) {
             return false;
@@ -58,16 +64,21 @@ final class RemoteDiagnostics {
             presses++;
         }
 
-        String key = KeyEvent.keyCodeToString(code).substring("KEYCODE_".length());
-        String detail = action == KeyEvent.ACTION_DOWN ? "r=" + repeats
-                : (event.getEventTime() - event.getDownTime()) + "ms";
-        String row = String.format(Locale.ROOT, "#%d %-4s %s %d %s", event.getDeviceId(),
-                action == KeyEvent.ACTION_DOWN ? "DOWN" : "UP", key, code, detail);
-        history.addFirst(row);
+        history.addFirst("#" + event.getDeviceId() + " " + keyDetail(event));
         if (history.size() > HISTORY_LIMIT) {
             history.removeLast();
         }
         return true;
+    }
+
+    static String keyDetail(KeyEvent event) {
+        int code = event.getKeyCode();
+        String key = KeyEvent.keyCodeToString(code);
+        if (key.startsWith("KEYCODE_")) key = key.substring(8);
+        boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
+        String detail = down ? "r=" + event.getRepeatCount()
+                : (event.getEventTime() - event.getDownTime()) + "ms";
+        return (down ? "DOWN " : "UP ") + key + " " + code + " " + detail;
     }
 
     String getEventText() {

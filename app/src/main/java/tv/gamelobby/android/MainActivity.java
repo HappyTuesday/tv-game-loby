@@ -19,6 +19,7 @@ public final class MainActivity extends Activity implements LobbyView.Listener {
     private TvUi ui;
     private FrameLayout content;
     private TextView eventText;
+    private GamepadDiagnostics gamepads;
     private LobbyView lobby;
     private LobbyView.Focus lobbyFocus = LobbyView.Focus.PLAY;
     private GameCatalog.Entry selected;
@@ -71,6 +72,7 @@ public final class MainActivity extends Activity implements LobbyView.Listener {
     protected void onResume() {
         super.onResume();
         foreground = true;
+        if (gamepads != null) gamepads.start();
         if (screen == Screen.GAME) {
             game.resume();
         }
@@ -79,6 +81,7 @@ public final class MainActivity extends Activity implements LobbyView.Listener {
     @Override
     protected void onPause() {
         foreground = false;
+        if (gamepads != null) gamepads.stop();
         clearConfirm();
         if (screen == Screen.GAME) {
             game.pause();
@@ -102,10 +105,17 @@ public final class MainActivity extends Activity implements LobbyView.Listener {
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
-        if (diagnostics.record(event) && eventText != null) {
+        boolean testingGamepad = foreground && gamepads != null && gamepads.recordKey(event);
+        if (diagnostics.record(event, testingGamepad) && eventText != null) {
             eventText.setText(diagnostics.getEventText());
         }
         int code = event.getKeyCode();
+        if (testingGamepad) {
+            if ((code == KeyEvent.KEYCODE_BUTTON_B || code == KeyEvent.KEYCODE_BACK)
+                    && event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()
+                    && event.getEventTime() - event.getDownTime() >= 1000) showLobby();
+            return true;
+        }
         boolean confirm = RemoteDiagnostics.isConfirm(code);
         if (screen == Screen.GAME && (confirm || RemoteDiagnostics.isDirection(code))
                 && game.onKeyEvent(event)) {
@@ -134,6 +144,7 @@ public final class MainActivity extends Activity implements LobbyView.Listener {
 
     @Override
     public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        if (foreground && gamepads != null && gamepads.recordMotion(event)) return true;
         return (foreground && screen == Screen.GAME && game.onMotionEvent(event))
                 || super.dispatchGenericMotionEvent(event);
     }
@@ -253,42 +264,52 @@ public final class MainActivity extends Activity implements LobbyView.Listener {
     public void showDevices() {
         lobbyFocus = LobbyView.Focus.DEVICES;
         LinearLayout page = ui.column();
-        ui.inset(page, 35, 23);
-        ui.line(page, getText(R.string.device_tools), 28, TvUi.TEXT, true, 14);
+        ui.inset(page, 26, 14);
+        ui.line(page, getText(R.string.device_tools), 26, TvUi.TEXT, true, 8);
         LinearLayout panels = ui.row();
         LinearLayout.LayoutParams panelsParams = new LinearLayout.LayoutParams(-1, 0, 1);
-        panelsParams.bottomMargin = ui.dp(12);
+        panelsParams.bottomMargin = ui.dp(8);
         page.addView(panels, panelsParams);
 
         LinearLayout devicePanel = ui.column();
-        ui.inset(devicePanel, 17, 15);
+        ui.inset(devicePanel, 15, 12);
         devicePanel.setBackground(ui.rounded(TvUi.PANEL, 15, TvUi.BORDER));
         LinearLayout.LayoutParams deviceParams = new LinearLayout.LayoutParams(0, -1, 1);
         deviceParams.setMarginEnd(ui.dp(10));
         panels.addView(devicePanel, deviceParams);
-        ui.line(devicePanel, getText(R.string.device_information), 19, TvUi.MINT, true, 6);
+        ui.line(devicePanel, getText(R.string.device_information), 19, TvUi.MINT, true, 2);
         TextView device = ui.line(devicePanel, "", 15, TvUi.TEXT, false, 0);
         page.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
                 device.setText(RemoteDiagnostics.deviceText(getResources(),
                         getWindowManager().getDefaultDisplay(), v.getWidth(), v.getHeight())));
 
-        LinearLayout events = ui.column();
-        ui.inset(events, 17, 15);
-        events.setBackground(ui.rounded(TvUi.PANEL, 15, TvUi.BORDER));
-        panels.addView(events, new LinearLayout.LayoutParams(0, -1, 1));
-        ui.line(events, getText(R.string.recent_keys), 19, TvUi.MINT, true, 6);
-        TextView log = ui.line(events, diagnostics.getEventText(), 14, TvUi.TEXT, false, 0);
+        ui.line(devicePanel, getText(R.string.recent_keys), 19, TvUi.MINT, true, 2);
+        TextView log = ui.line(devicePanel, diagnostics.getEventText(), 14, TvUi.TEXT, false, 0);
         log.setTypeface(Typeface.MONOSPACE);
 
+        GamepadDiagnostics controllerPanel = new GamepadDiagnostics(ui);
+        panels.addView(controllerPanel.panel, new LinearLayout.LayoutParams(0, -1, 1));
+        LinearLayout footer = ui.row();
+        footer.setGravity(Gravity.CENTER_VERTICAL);
+        page.addView(footer, new LinearLayout.LayoutParams(-1, ui.dp(42)));
         Button back = ui.button(R.string.back_to_lobby, 17, false, this::showLobby);
-        page.addView(back, new LinearLayout.LayoutParams(ui.dp(146), ui.dp(44)));
+        footer.addView(back, new LinearLayout.LayoutParams(ui.dp(134), -1));
+        TextView hint = ui.text(getText(R.string.gamepad_test_hint), 15, TvUi.MUTED, false);
+        ui.inset(hint, 12, 0);
+        footer.addView(hint);
         show(Screen.DEVICES, page);
         eventText = log;
+        gamepads = controllerPanel;
+        if (foreground) gamepads.start();
         back.requestFocus();
     }
 
     private void show(Screen next, View view) {
         clearConfirm();
+        if (gamepads != null) {
+            gamepads.stop();
+            gamepads = null;
+        }
         screen = next;
         eventText = null;
         if (next != Screen.LOBBY) {

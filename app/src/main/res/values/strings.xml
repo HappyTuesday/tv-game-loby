@@ -7,6 +7,8 @@
     <string name="device_tools">遥控器与设备</string>
     <string name="device_information">设备信息</string>
     <string name="recent_keys">最近按键</string>
+    <string name="connected_gamepads">已连接手柄（%1$d）</string>
+    <string name="gamepad_test_hint">手柄短按测试 · 遥控器返回，或按住手柄 B 一秒后松开</string>
     <string name="game_paused">游戏已暂停</string>
     <string name="resume_game">继续玩</string>
     <string name="back_to_lobby">回大厅</string>
