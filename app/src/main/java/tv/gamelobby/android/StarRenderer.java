@@ -33,6 +33,9 @@ final class StarRenderer {
         int selectedAction();
         boolean newBest();
         boolean stored();
+        boolean clearConfirm();
+        int clearChoice();
+        boolean resultCleared();
         String runId();
     }
 
@@ -1189,8 +1192,9 @@ final class StarRenderer {
         paint.setColor(0x33416b8d);
         c.drawRect(x, 640, 710, 641, paint);
         paint.setStyle(Paint.Style.FILL);
-        drawLabel(c, host.text(host.stored() ? R.string.star_result_saved
-                : R.string.star_result_unstored), x, 685, 16, 0xff8fa9c9, regular);
+        int resultLabel = host.resultCleared() ? R.string.star_result_cleared
+                : host.stored() ? R.string.star_result_saved : R.string.star_result_unstored;
+        drawLabel(c, host.text(resultLabel), x, 685, 16, 0xff8fa9c9, regular);
     }
 
     private void drawStat(Canvas c, float x, float y, String label, String value) {
@@ -1225,6 +1229,9 @@ final class StarRenderer {
         boolean inTop = currentIndex >= 0 && currentIndex < 10;
         int rows = Math.min(10, ranking.size());
         float y = 248;
+        if (rows == 0) {
+            drawLabel(c, host.text(R.string.star_ranking_empty), x, 296, 18, MUTED, regular);
+        }
         for (int i = 0; i < rows; i++) {
             Entry entry = ranking.get(i);
             drawRankRow(c, x, y, i + 1, entry, runId != null && runId.equals(entry.runId));
@@ -1278,6 +1285,31 @@ final class StarRenderer {
                 host.selectedAction() == 0);
         drawAction(c, 545, 770, 230, 62, host.text(R.string.star_lobby),
                 host.selectedAction() == 1);
+        if (!host.ranking().isEmpty()) {
+            drawAction(c, 285, 850, 490, 52, host.text(R.string.star_clear_scores),
+                    host.selectedAction() == 2);
+        }
+        if (host.clearConfirm()) drawClearConfirm(c);
+    }
+
+    private void drawClearConfirm(Canvas c) {
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(0x99020711);
+        c.drawRect(0, 0, W, H, paint);
+        paint.setColor(0xf20d1b34);
+        c.drawRoundRect(500, 286, 1420, 748, 26, 26, paint);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(1.8f);
+        paint.setColor(0x99ff8f7a);
+        c.drawRoundRect(500, 286, 1420, 748, 26, 26, paint);
+        paint.setStyle(Paint.Style.FILL);
+        drawCentered(c, host.text(R.string.star_clear_title), 960, 382, 34, TEXT, bold);
+        drawCentered(c, host.text(R.string.star_clear_body), 960, 438, 19, 0xffc5d8ee, regular);
+        drawCentered(c, host.text(R.string.star_clear_hint), 960, 684, 16, 0xff8fa9c9, regular);
+        drawAction(c, 630, 560, 300, 60, host.text(R.string.star_clear_cancel),
+                host.clearChoice() == 0);
+        drawAction(c, 990, 560, 300, 60, host.text(R.string.star_clear_yes),
+                host.clearChoice() == 1);
     }
 
     private void drawAction(Canvas c, float x, float y, float width, float height,

@@ -24,7 +24,9 @@ final class StarFighterGame implements GameSession, StarWorld.Listener, StarRend
     private Entry currentEntry;
     private int currentRank = -1;
     private int selectedAction;
-    private boolean recorded, stored, newBest, active;
+    private boolean clearConfirm;
+    private int clearChoice;
+    private boolean recorded, stored, newBest, resultCleared, active;
     private boolean up, down, left, right;
     private float axisX, axisY;
     private boolean triggerHeld;
@@ -56,6 +58,9 @@ final class StarFighterGame implements GameSession, StarWorld.Listener, StarRend
         seed = state.getLong("seed", seed);
         currentRank = state.getInt("currentRank", -1);
         selectedAction = state.getInt("selectedAction", 0);
+        clearConfirm = state.getBoolean("clearConfirm", false);
+        clearChoice = state.getInt("clearChoice", 0);
+        resultCleared = state.getBoolean("resultCleared", false);
         recorded = state.getBoolean("recorded", false);
         stored = state.getBoolean("stored", scores.contains(runId));
         newBest = state.getBoolean("newBest", false);
@@ -77,19 +82,31 @@ final class StarFighterGame implements GameSession, StarWorld.Listener, StarRend
             world.shotsFired = state.getInt("shotsFired");
             world.shotsHit = state.getInt("shotsHit");
             world.elapsed = state.getFloat("elapsed", 0);
-            currentEntry = new Entry(world.score, world.wave, world.kills, world.shotsFired,
-                    world.shotsHit, System.currentTimeMillis(), runId == null ? "" : runId);
-            if (!recorded && runId != null) {
-                currentRank = scores.record(currentEntry);
-                recorded = true;
-                stored = scores.contains(runId);
-                newBest = currentRank == 1;
-                refreshRanking();
-            } else if (!stored && runId != null) {
-                stored = scores.contains(runId);
+            if (resultCleared) {
+                currentEntry = null;
+                currentRank = -1;
+                stored = false;
+                newBest = false;
+                clearConfirm = false;
+            } else {
+                currentEntry = new Entry(world.score, world.wave, world.kills, world.shotsFired,
+                        world.shotsHit, System.currentTimeMillis(), runId == null ? "" : runId);
+                if (!recorded && runId != null) {
+                    currentRank = scores.record(currentEntry);
+                    recorded = true;
+                    stored = scores.contains(runId);
+                    newBest = currentRank == 1;
+                    refreshRanking();
+                } else if (!stored && runId != null) {
+                    stored = scores.contains(runId);
+                }
             }
+            if (selectedAction >= actionCount()) selectedAction = 0;
         } else {
             world.mode = StarWorld.Mode.TITLE;
+            resultCleared = false;
+            clearConfirm = false;
+            clearChoice = 0;
         }
     }
 
@@ -152,6 +169,9 @@ final class StarFighterGame implements GameSession, StarWorld.Listener, StarRend
         state.putBoolean("newBest", newBest);
         state.putInt("currentRank", currentRank);
         state.putInt("selectedAction", selectedAction);
+        state.putBoolean("clearConfirm", clearConfirm);
+        state.putInt("clearChoice", clearChoice);
+        state.putBoolean("resultCleared", resultCleared);
         return state;
     }
 
@@ -189,8 +209,16 @@ final class StarFighterGame implements GameSession, StarWorld.Listener, StarRend
             if (event.getRepeatCount() == 0) {
                 setDirection(direction, true);
                 if (world.mode == StarWorld.Mode.OVER) {
-                    selectedAction = direction == MazeBoard.Direction.UP
-                            || direction == MazeBoard.Direction.LEFT ? 0 : 1;
+                    boolean backward = direction == MazeBoard.Direction.UP
+                            || direction == MazeBoard.Direction.LEFT;
+                    if (clearConfirm) {
+                        clearChoice = backward ? 0 : 1;
+                    } else {
+                        int count = actionCount();
+                        selectedAction = backward
+                                ? (selectedAction + count - 1) % count
+                                : (selectedAction + 1) % count;
+                    }
                 }
             }
         } else if (event.getAction() == KeyEvent.ACTION_UP) {
@@ -264,13 +292,40 @@ final class StarFighterGame implements GameSession, StarWorld.Listener, StarRend
         if (world.mode == StarWorld.Mode.TITLE) {
             startRun();
         } else if (world.mode == StarWorld.Mode.OVER) {
-            if (selectedAction == 0) {
+            if (clearConfirm) {
+                if (clearChoice == 1) {
+                    clearScores();
+                } else {
+                    clearConfirm = false;
+                    clearChoice = 0;
+                }
+            } else if (selectedAction == 0) {
                 startRun();
-            } else {
+            } else if (selectedAction == 1) {
                 pause();
                 if (exitHandler != null) exitHandler.run();
+            } else if (!ranking.isEmpty()) {
+                clearConfirm = true;
+                clearChoice = 0;
             }
         }
+    }
+
+    private int actionCount() {
+        return ranking.isEmpty() ? 2 : 3;
+    }
+
+    private void clearScores() {
+        scores.clear();
+        ranking.clear();
+        currentEntry = null;
+        currentRank = -1;
+        stored = false;
+        newBest = false;
+        resultCleared = true;
+        clearConfirm = false;
+        clearChoice = 0;
+        selectedAction = 0;
     }
 
     private void startRun() {
@@ -282,6 +337,9 @@ final class StarFighterGame implements GameSession, StarWorld.Listener, StarRend
         recorded = false;
         stored = false;
         newBest = false;
+        resultCleared = false;
+        clearConfirm = false;
+        clearChoice = 0;
         selectedAction = 0;
         refreshRanking();
         sounds.duckMusic(false);
@@ -320,6 +378,9 @@ final class StarFighterGame implements GameSession, StarWorld.Listener, StarRend
         confirmMode = null;
         sounds.play(StarSounds.Cue.GAME_OVER);
         sounds.duckMusic(true);
+        resultCleared = false;
+        clearConfirm = false;
+        clearChoice = 0;
         if (!recorded && runId != null) {
             currentEntry = new Entry(world.score, world.wave, world.kills, world.shotsFired,
                     world.shotsHit, System.currentTimeMillis(), runId);
@@ -339,6 +400,9 @@ final class StarFighterGame implements GameSession, StarWorld.Listener, StarRend
         recorded = false;
         stored = false;
         newBest = false;
+        resultCleared = false;
+        clearConfirm = false;
+        clearChoice = 0;
         selectedAction = 0;
         confirmHeld = false;
         confirmMode = null;
@@ -355,5 +419,8 @@ final class StarFighterGame implements GameSession, StarWorld.Listener, StarRend
     @Override public int selectedAction() { return selectedAction; }
     @Override public boolean newBest() { return newBest; }
     @Override public boolean stored() { return stored; }
+    @Override public boolean clearConfirm() { return clearConfirm; }
+    @Override public int clearChoice() { return clearChoice; }
+    @Override public boolean resultCleared() { return resultCleared; }
     @Override public String runId() { return runId; }
 }

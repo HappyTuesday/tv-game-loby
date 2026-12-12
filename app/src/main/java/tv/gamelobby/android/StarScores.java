@@ -90,6 +90,12 @@ final class StarScores {
         return entries.isEmpty() ? null : entries.get(0);
     }
 
+    /** Permanently removes every local star-fighter result. */
+    @SuppressLint("ApplySharedPref") // Clearing must be durable before leaving the result screen.
+    void clear() {
+        prefs.edit().remove(KEY).commit();
+    }
+
     boolean contains(String runId) {
         if (runId == null) return false;
         for (Entry entry : read()) {

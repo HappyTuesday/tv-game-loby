@@ -97,6 +97,14 @@
     <string name="star_rank_score_header">得分</string>
     <string name="star_rank_wave_header">波次</string>
     <string name="star_rank_footer">上下选择 · 确定确认 · 返回暂停</string>
+    <string name="star_clear_scores">清空星海战机榜单</string>
+    <string name="star_clear_title">清空星海战机排行榜？</string>
+    <string name="star_clear_body">所有星海战机成绩将被删除，且无法恢复。</string>
+    <string name="star_clear_cancel">取消</string>
+    <string name="star_clear_yes">确认清空</string>
+    <string name="star_clear_hint">左右选择 · 确定确认</string>
+    <string name="star_ranking_empty">还没有记录。完成一局后，成绩会出现在这里。</string>
+    <string name="star_result_cleared">本局成绩已从榜单清除</string>
     <string name="star_this_run">本局</string>
     <string name="star_replay">再来一局</string>
     <string name="star_lobby">回大厅</string>
