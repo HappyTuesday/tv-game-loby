@@ -1,0 +1,41 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="410dp" android:height="264dp"
+    android:viewportWidth="410" android:viewportHeight="264">
+    <path android:fillColor="#08172C" android:pathData="M0,0H410V264H0Z"/>
+    <path android:fillColor="#102844" android:pathData="M0,150L410,96V264H0Z"/>
+    <path android:fillColor="#17364E" android:fillAlpha="0.9" android:pathData="M0,212L410,166V264H0Z"/>
+    <path android:strokeColor="#2F557D" android:strokeWidth="1" android:strokeAlpha="0.5"
+        android:pathData="M40,0L70,264 M120,0L150,264 M200,0L230,264 M280,0L310,264 M360,0L390,264"/>
+    <!-- Puzzle board. -->
+    <path android:fillColor="#0A1729" android:pathData="M78,22H348A12,12 0 0 1 360,34V224A12,12 0 0 1 348,236H78A12,12 0 0 1 66,224V34A12,12 0 0 1 78,22Z"/>
+    <path android:strokeColor="#FFD463" android:strokeWidth="2"
+        android:pathData="M78,22H348A12,12 0 0 1 360,34V224A12,12 0 0 1 348,236H78A12,12 0 0 1 66,224V34A12,12 0 0 1 78,22Z"/>
+    <!-- Four by three pieces. -->
+    <path android:fillColor="#56B7FF" android:pathData="M78,32H132A4,4 0 0 1 136,36V88A4,4 0 0 1 132,92H78A4,4 0 0 1 74,88V36A4,4 0 0 1 78,32Z"/>
+    <path android:fillColor="#61D6C5" android:pathData="M144,32H198A4,4 0 0 1 202,36V88A4,4 0 0 1 198,92H144A4,4 0 0 1 140,88V36A4,4 0 0 1 144,32Z"/>
+    <path android:fillColor="#FFD463" android:pathData="M210,32H264A4,4 0 0 1 268,36V88A4,4 0 0 1 264,92H210A4,4 0 0 1 206,88V36A4,4 0 0 1 210,32Z"/>
+    <path android:fillColor="#FF8A8A" android:pathData="M276,32H330A4,4 0 0 1 334,36V88A4,4 0 0 1 330,92H276A4,4 0 0 1 272,88V36A4,4 0 0 1 276,32Z"/>
+    <path android:fillColor="#C8A6FF" android:pathData="M78,102H132A4,4 0 0 1 136,106V158A4,4 0 0 1 132,162H78A4,4 0 0 1 74,158V106A4,4 0 0 1 78,102Z"/>
+    <path android:fillColor="#FFB45B" android:pathData="M144,102H198A4,4 0 0 1 202,106V158A4,4 0 0 1 198,162H144A4,4 0 0 1 140,158V106A4,4 0 0 1 144,102Z"/>
+    <path android:fillColor="#9DDFFF" android:pathData="M210,102H264A4,4 0 0 1 268,106V158A4,4 0 0 1 264,162H210A4,4 0 0 1 206,158V106A4,4 0 0 1 210,102Z"/>
+    <path android:fillColor="#C7F58D" android:pathData="M276,102H330A4,4 0 0 1 334,106V158A4,4 0 0 1 330,162H276A4,4 0 0 1 272,158V106A4,4 0 0 1 276,102Z"/>
+    <path android:fillColor="#FFD463" android:pathData="M78,172H132A4,4 0 0 1 136,176V224A4,4 0 0 1 132,228H78A4,4 0 0 1 74,224V176A4,4 0 0 1 78,172Z"/>
+    <path android:fillColor="#6BF7A6" android:pathData="M144,172H198A4,4 0 0 1 202,176V224A4,4 0 0 1 198,228H144A4,4 0 0 1 140,224V176A4,4 0 0 1 144,172Z"/>
+    <path android:fillColor="#56B7FF" android:pathData="M210,172H264A4,4 0 0 1 268,176V224A4,4 0 0 1 264,228H210A4,4 0 0 1 206,224V176A4,4 0 0 1 210,172Z"/>
+    <path android:fillColor="#FF8A8A" android:pathData="M276,172H330A4,4 0 0 1 334,176V224A4,4 0 0 1 330,228H276A4,4 0 0 1 272,224V176A4,4 0 0 1 276,172Z"/>
+    <!-- Cursor on the warm tile. -->
+    <path android:strokeColor="#FFD463" android:strokeWidth="3"
+        android:pathData="M207,99H267A3,3 0 0 1 270,102V162A3,3 0 0 1 267,165H207A3,3 0 0 1 204,162V102A3,3 0 0 1 207,99Z"/>
+    <path android:fillColor="#FFD463" android:pathData="M226,121L231,134L245,135L234,144L238,158L226,149L214,158L218,144L207,135L221,134Z"/>
+    <!-- Paw print and sparkles. -->
+    <path android:fillColor="#61D6C5" android:fillAlpha="0.9"
+        android:pathData="M37,199A8,8 0 1 1 37,215A8,8 0 1 1 37,199Z"/>
+    <path android:fillColor="#61D6C5" android:fillAlpha="0.9"
+        android:pathData="M23,187A5,5 0 1 1 23,197A5,5 0 1 1 23,187Z"/>
+    <path android:fillColor="#61D6C5" android:fillAlpha="0.9"
+        android:pathData="M35,182A5,5 0 1 1 35,192A5,5 0 1 1 35,182Z"/>
+    <path android:fillColor="#61D6C5" android:fillAlpha="0.9"
+        android:pathData="M47,187A5,5 0 1 1 47,197A5,5 0 1 1 47,187Z"/>
+    <path android:fillColor="#FFD463" android:pathData="M30,240L32,246L38,248L32,250L30,256L28,250L22,248L28,246Z"/>
+    <path android:fillColor="#56B7FF" android:fillAlpha="0.8" android:pathData="M390,42L392,49L399,51L392,53L390,60L388,53L381,51L388,49Z"/>
+</vector>
