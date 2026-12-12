@@ -15,7 +15,9 @@ final class GameCatalog {
             new Entry("maze-race", R.string.race_title, R.string.race_description,
                     R.drawable.race_preview, MazeRaceGame::new),
             new Entry("star-fighter", R.string.star_title, R.string.star_description,
-                    R.drawable.star_preview, StarFighterGame::new)));
+                    R.drawable.star_preview, StarFighterGame::new),
+            new Entry("tetris-neon", R.string.tetris_title, R.string.tetris_description,
+                    R.drawable.tetris_preview, TetrisGame::new)));
 
     private GameCatalog() {}
 

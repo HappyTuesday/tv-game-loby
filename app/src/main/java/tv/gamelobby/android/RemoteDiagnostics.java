@@ -17,6 +17,7 @@ final class RemoteDiagnostics {
     private int presses;
     private static int mazeWidth, mazeHeight, drawWidth, drawHeight;
     private static int starWidth, starHeight, starDrawWidth, starDrawHeight;
+    private static int tetrisWidth, tetrisHeight, tetrisDrawWidth, tetrisDrawHeight;
 
     static void recordMazeSize(int width, int height, int pixelsWide, int pixelsHigh) {
         mazeWidth = width;
@@ -30,6 +31,13 @@ final class RemoteDiagnostics {
         starHeight = height;
         starDrawWidth = pixelsWide;
         starDrawHeight = pixelsHigh;
+    }
+
+    static void recordTetrisSize(int width, int height, int pixelsWide, int pixelsHigh) {
+        tetrisWidth = width;
+        tetrisHeight = height;
+        tetrisDrawWidth = pixelsWide;
+        tetrisDrawHeight = pixelsHigh;
     }
 
     static boolean isConfirm(int code) {
@@ -120,6 +128,11 @@ final class RemoteDiagnostics {
         if (starDrawWidth > 0) {
             text.append("\n战机布局 ").append(starWidth).append(" × ").append(starHeight)
                     .append(" px\n战机绘图 ").append(starDrawWidth).append(" × ").append(starDrawHeight)
+                    .append(" px");
+        }
+        if (tetrisDrawWidth > 0) {
+            text.append("\n方块布局 ").append(tetrisWidth).append(" × ").append(tetrisHeight)
+                    .append(" px\n方块绘图 ").append(tetrisDrawWidth).append(" × ").append(tetrisDrawHeight)
                     .append(" px");
         }
         return text.toString();

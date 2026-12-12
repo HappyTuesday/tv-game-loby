@@ -1,0 +1,40 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="410dp" android:height="264dp"
+    android:viewportWidth="410" android:viewportHeight="264">
+    <path android:fillColor="#050817" android:pathData="M0,0H410V264H0Z"/>
+    <path android:fillColor="#0B1332" android:pathData="M0,148L410,88V264H0Z"/>
+    <path android:fillColor="#171039" android:fillAlpha="0.8" android:pathData="M0,194L410,134V264H0Z"/>
+    <path android:fillColor="#10213D" android:fillAlpha="0.55" android:pathData="M0,232L410,184V264H0Z"/>
+    <path android:strokeColor="#2B6A9E" android:strokeWidth="1" android:strokeAlpha="0.28"
+        android:pathData="M60,0L110,264 M130,0L180,264 M200,0L250,264 M270,0L320,264 M340,0L390,264 M0,70L410,30 M0,128L410,88 M0,186L410,146 M0,244L410,204"/>
+    <path android:fillColor="#123A5A" android:fillAlpha="0.32" android:pathData="M330,38A74,74 0,1 1,330,186A74,74 0,1 1,330,38Z"/>
+    <path android:fillColor="#193F76" android:fillAlpha="0.38" android:pathData="M330,56A56,56 0,1 1,330,168A56,56 0,1 1,330,56Z"/>
+    <!-- Stacked neon blocks. -->
+    <path android:fillColor="#FFD66B" android:pathData="M88,182H124V218H88Z"/>
+    <path android:fillColor="#FFF2B0" android:fillAlpha="0.75" android:pathData="M91,185H121V192H91Z"/>
+    <path android:fillColor="#FFA45B" android:pathData="M124,182H160V218H124Z"/>
+    <path android:fillColor="#FFD0A0" android:fillAlpha="0.72" android:pathData="M127,185H157V192H127Z"/>
+    <path android:fillColor="#FF6B7E" android:pathData="M160,182H196V218H160Z"/>
+    <path android:fillColor="#FFB4BC" android:fillAlpha="0.7" android:pathData="M163,185H193V192H163Z"/>
+    <path android:fillColor="#54E8FF" android:pathData="M124,146H160V182H124Z"/>
+    <path android:fillColor="#B8F8FF" android:fillAlpha="0.78" android:pathData="M127,149H157V156H127Z"/>
+    <path android:fillColor="#C78BFF" android:pathData="M160,146H196V182H160Z"/>
+    <path android:fillColor="#E8CCFF" android:fillAlpha="0.76" android:pathData="M163,149H193V156H163Z"/>
+    <path android:fillColor="#6BF7A6" android:pathData="M160,110H196V146H160Z"/>
+    <path android:fillColor="#C8FFD9" android:fillAlpha="0.76" android:pathData="M163,113H193V120H163Z"/>
+    <path android:fillColor="#5B7CFF" android:pathData="M196,146H232V182H196Z"/>
+    <path android:fillColor="#B8C4FF" android:fillAlpha="0.72" android:pathData="M199,149H229V156H199Z"/>
+    <!-- Falling piece and ghost trail. -->
+    <path android:fillColor="#54E8FF" android:fillAlpha="0.18" android:pathData="M196,74H232V110H196Z"/>
+    <path android:fillColor="#54E8FF" android:pathData="M196,38H232V74H196Z"/>
+    <path android:fillColor="#B8F8FF" android:fillAlpha="0.86" android:pathData="M199,41H229V48H199Z"/>
+    <path android:strokeColor="#9FF8FF" android:strokeWidth="1.4" android:strokeAlpha="0.45"
+        android:pathData="M214,78L214,112"/>
+    <!-- Side panel hints. -->
+    <path android:fillColor="#0D1A35" android:fillAlpha="0.9" android:pathData="M286,196H372V242H286Z"/>
+    <path android:strokeColor="#4C79A8" android:strokeWidth="1" android:strokeAlpha="0.55"
+        android:pathData="M286,196H372V242H286Z"/>
+    <path android:fillColor="#FFD66B" android:pathData="M296,208H320V216H296Z"/>
+    <path android:fillColor="#67F7FF" android:pathData="M296,222H338V228H296Z"/>
+    <path android:fillColor="#8FA6CC" android:pathData="M296,232H330V236H296Z"/>
+</vector>
