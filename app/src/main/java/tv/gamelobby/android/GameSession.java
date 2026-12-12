@@ -16,6 +16,14 @@ interface GameSession {
 
     Bundle saveState();
 
+    // Lets a custom game return to the lobby without taking over Activity navigation.
+    default void setExitHandler(Runnable handler) {
+    }
+
+    // Called when the session is permanently left, not for a temporary pause.
+    default void dispose() {
+    }
+
     default boolean onMotionEvent(MotionEvent event) {
         return false;
     }

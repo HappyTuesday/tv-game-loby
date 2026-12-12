@@ -16,12 +16,20 @@ final class RemoteDiagnostics {
     private final Deque<String> history = new ArrayDeque<>();
     private int presses;
     private static int mazeWidth, mazeHeight, drawWidth, drawHeight;
+    private static int starWidth, starHeight, starDrawWidth, starDrawHeight;
 
     static void recordMazeSize(int width, int height, int pixelsWide, int pixelsHigh) {
         mazeWidth = width;
         mazeHeight = height;
         drawWidth = pixelsWide;
         drawHeight = pixelsHigh;
+    }
+
+    static void recordStarSize(int width, int height, int pixelsWide, int pixelsHigh) {
+        starWidth = width;
+        starHeight = height;
+        starDrawWidth = pixelsWide;
+        starDrawHeight = pixelsHigh;
     }
 
     static boolean isConfirm(int code) {
@@ -108,6 +116,11 @@ final class RemoteDiagnostics {
         if (drawWidth > 0) {
             text.append("\n迷宫布局 ").append(mazeWidth).append(" × ").append(mazeHeight)
                     .append(" px\n迷宫绘图 ").append(drawWidth).append(" × ").append(drawHeight).append(" px");
+        }
+        if (starDrawWidth > 0) {
+            text.append("\n战机布局 ").append(starWidth).append(" × ").append(starHeight)
+                    .append(" px\n战机绘图 ").append(starDrawWidth).append(" × ").append(starDrawHeight)
+                    .append(" px");
         }
         return text.toString();
     }

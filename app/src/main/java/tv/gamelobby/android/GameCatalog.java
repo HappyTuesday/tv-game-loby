@@ -13,7 +13,9 @@ final class GameCatalog {
             new Entry("remote-maze", R.string.maze_title, R.string.maze_description,
                     R.drawable.maze_preview, MazeGame::new),
             new Entry("maze-race", R.string.race_title, R.string.race_description,
-                    R.drawable.race_preview, MazeRaceGame::new)));
+                    R.drawable.race_preview, MazeRaceGame::new),
+            new Entry("star-fighter", R.string.star_title, R.string.star_description,
+                    R.drawable.star_preview, StarFighterGame::new)));
 
     private GameCatalog() {}
 

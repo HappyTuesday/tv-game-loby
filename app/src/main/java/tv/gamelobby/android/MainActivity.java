@@ -50,6 +50,7 @@ public final class MainActivity extends Activity implements LobbyView.Listener {
             case GAME:
             case PAUSE:
                 game = selected.factory.create(ui, state.getBundle("game"));
+                game.setExitHandler(this::showLobby);
                 if (savedScreen == Screen.GAME) {
                     showGame();
                 } else {
@@ -181,6 +182,15 @@ public final class MainActivity extends Activity implements LobbyView.Listener {
     }
 
     @Override
+    protected void onDestroy() {
+        if (game != null) {
+            game.dispose();
+            game = null;
+        }
+        super.onDestroy();
+    }
+
+    @Override
     public void onBackPressed() {
         switch (screen) {
             case LOBBY:
@@ -210,11 +220,16 @@ public final class MainActivity extends Activity implements LobbyView.Listener {
         selected = entry;
         lobbyFocus = origin;
         game = entry.factory.create(ui, null);
+        game.setExitHandler(this::showLobby);
         showGame();
     }
 
     private void showLobby() {
-        game = null;
+        if (game != null) {
+            game.pause();
+            game.dispose();
+            game = null;
+        }
         lobby = new LobbyView(ui, selected, this);
         show(Screen.LOBBY, lobby.view());
         lobby.requestFocus(lobbyFocus);

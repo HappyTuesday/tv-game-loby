@@ -1,0 +1,57 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="410dp" android:height="264dp"
+    android:viewportWidth="410" android:viewportHeight="264">
+    <path android:fillColor="#050C1D" android:pathData="M0,0H410V264H0Z"/>
+    <path android:fillColor="#0C1B36" android:pathData="M0,108Q96,54 205,94Q325,137 410,48V264H0Z"/>
+    <path android:fillColor="#211E4A" android:fillAlpha="0.72" android:pathData="M0,181Q132,116 226,168Q330,224 410,150V264H0Z"/>
+    <path android:fillColor="#0D3B4C" android:fillAlpha="0.62" android:pathData="M0,242Q120,198 238,234Q337,263 410,222V264H0Z"/>
+    <path android:fillColor="#143A68" android:pathData="M351,34A30,30 0,1 1,351,94A30,30 0,1 1,351,34Z"/>
+    <path android:fillColor="#2B6E8E" android:fillAlpha="0.72" android:pathData="M339,39A22,22 0,1 1,339,83A22,22 0,1 1,339,39Z"/>
+    <path android:strokeColor="#4CA5C3" android:strokeWidth="1.2" android:strokeAlpha="0.55"
+        android:pathData="M319,70A44,10 0,1 1,389,64A44,10 0,1 1,319,70Z"/>
+    <path android:fillColor="#E9FBFF" android:pathData="M48,31A1.4,1.4 0,1 1,48,34A1.4,1.4 0,1 1,48,31Z M86,83A1.2,1.2 0,1 1,86,86A1.2,1.2 0,1 1,86,83Z M143,29A1.1,1.1 0,1 1,143,31A1.1,1.1 0,1 1,143,29Z M166,63A1.4,1.4 0,1 1,166,65A1.4,1.4 0,1 1,166,63Z M231,29A1.1,1.1 0,1 1,231,31A1.1,1.1 0,1 1,231,29Z M256,82A1.4,1.4 0,1 1,256,85A1.4,1.4 0,1 1,256,82Z M305,130A1,1 0,1 1,305,132A1,1 0,1 1,305,130Z M29,158A1.3,1.3 0,1 1,29,161A1.3,1.3 0,1 1,29,158Z M378,205A1.5,1.5 0,1 1,378,208A1.5,1.5 0,1 1,378,205Z M65,225A1.6,1.6 0,1 1,65,228A1.6,1.6 0,1 1,65,225Z M348,133A1.4,1.4 0,1 1,348,136A1.4,1.4 0,1 1,348,133Z M195,118A1.2,1.2 0,1 1,195,120A1.2,1.2 0,1 1,195,118Z M121,202A1.2,1.2 0,1 1,121,204A1.2,1.2 0,1 1,121,202Z"/>
+    <!-- Enemy fighter: nose points down. -->
+    <path android:fillColor="#D94F48" android:pathData="M100,88L106,72L124,66L119,54L106,59L104,43L96,43L94,59L81,54L76,66L94,72Z"/>
+    <path android:fillColor="#FF9A6B" android:pathData="M100,58L104,67L113,69L106,74L108,82L100,77L92,82L94,74L87,69L96,67Z"/>
+    <path android:fillColor="#561F2A" android:pathData="M96,65H104V76H96Z"/>
+    <path android:fillColor="#7EFFF0" android:fillAlpha="0.8" android:pathData="M85,58A3,3 0,1 1,85,64A3,3 0,1 1,85,58Z M115,58A3,3 0,1 1,115,64A3,3 0,1 1,115,58Z"/>
+    <path android:strokeColor="#FFB86B" android:strokeWidth="2" android:strokeLineCap="round"
+        android:pathData="M92,43L92,34 M108,43L108,34"/>
+    <!-- Enemy fighter: smaller, upper right. -->
+    <path android:fillColor="#C94A8B" android:pathData="M298,66L302,55L314,51L311,43L302,47L301,35L295,35L294,47L285,43L282,51L294,55Z"/>
+    <path android:fillColor="#FF9FCB" android:pathData="M298,46L300,52L306,53L302,57L303,62L298,59L293,62L294,57L290,53L296,52Z"/>
+    <path android:strokeColor="#FFC0A0" android:strokeWidth="1.7" android:strokeLineCap="round"
+        android:pathData="M292,35L292,28 M304,35L304,28"/>
+    <!-- Enemy fighter: lower left. -->
+    <path android:fillColor="#C87935" android:pathData="M170,110L175,96L189,91L185,81L175,85L173,71L167,71L165,85L155,81L151,91L165,96Z"/>
+    <path android:fillColor="#FFC66B" android:pathData="M170,84L174,92L181,94L175,98L176,105L170,101L164,105L165,98L159,94L166,92Z"/>
+    <path android:strokeColor="#FFB86B" android:strokeWidth="1.7" android:strokeLineCap="round"
+        android:pathData="M163,71L163,64 M177,71L177,64"/>
+    <path android:strokeColor="#FFD36B" android:strokeWidth="2.4" android:strokeAlpha="0.35" android:strokeLineCap="round"
+        android:pathData="M100,44L100,24 M170,72L170,53 M298,36L298,18"/>
+    <!-- Enemy fire. -->
+    <path android:fillColor="#FF955E" android:fillAlpha="0.28" android:pathData="M132,124A9,9 0,1 1,132,142A9,9 0,1 1,132,124Z M285,115A8,8 0,1 1,285,131A8,8 0,1 1,285,115Z M183,144A7,7 0,1 1,183,158A7,7 0,1 1,183,144Z"/>
+    <path android:fillColor="#FFD59A" android:pathData="M132,129A4,4 0,1 1,132,137A4,4 0,1 1,132,129Z M285,119A3.4,3.4 0,1 1,285,126A3.4,3.4 0,1 1,285,119Z M183,147A3,3 0,1 1,183,153A3,3 0,1 1,183,147Z"/>
+    <!-- Player shot stream. -->
+    <path android:strokeColor="#3FE8FF" android:strokeWidth="7" android:strokeAlpha="0.18" android:strokeLineCap="round"
+        android:pathData="M200,168L200,92 M214,168L214,108"/>
+    <path android:strokeColor="#C9FFFF" android:strokeWidth="2" android:strokeLineCap="round"
+        android:pathData="M200,168L200,92 M214,168L214,108"/>
+    <!-- Shield and player fighter. -->
+    <path android:fillColor="#173F53" android:fillAlpha="0.45" android:pathData="M207,152A58,58 0,1 1,207,268A58,58 0,1 1,207,152Z"/>
+    <path android:fillColor="#2E6F91" android:fillAlpha="0.35" android:pathData="M207,166A44,44 0,1 1,207,254A44,44 0,1 1,207,166Z"/>
+    <path android:strokeColor="#61EEFF" android:strokeWidth="1.8" android:strokeAlpha="0.58"
+        android:pathData="M181,176A33,33 0,0 1,233,176 M237,201A33,33 0,0 1,218,234"/>
+    <path android:fillColor="#071325" android:pathData="M207,170L213,191L215,203L226,214L221,224L213,220L213,234L201,234L201,220L193,224L188,214L199,203L201,191Z"/>
+    <path android:fillColor="#5FBFD6" android:pathData="M201,193L178,209L181,218L202,210Z M213,193L236,209L233,218L212,210Z"/>
+    <path android:fillColor="#D9F8FF" android:pathData="M207,169L212,191L213,207L207,218L201,207L202,191Z"/>
+    <path android:fillColor="#2FA8CC" android:pathData="M204,185Q207,180 210,185Q207,195 204,185Z"/>
+    <path android:fillColor="#E9FFFF" android:pathData="M207,174L209,188L207,197L205,188Z"/>
+    <path android:fillColor="#6DEBFF" android:pathData="M201,224L207,248L213,224Z"/>
+    <path android:fillColor="#FFF0B0" android:fillAlpha="0.85" android:pathData="M204,228L207,242L210,228Z"/>
+    <!-- Pickup and explosion accents. -->
+    <path android:fillColor="#FFD463" android:fillAlpha="0.24" android:pathData="M326,162A18,18 0,1 1,326,198A18,18 0,1 1,326,162Z"/>
+    <path android:fillColor="#FFD463" android:pathData="M326,168L332,176L341,177L334,183L336,192L326,187L316,192L318,183L311,177L320,176Z"/>
+    <path android:strokeColor="#FFEEB0" android:strokeWidth="1.4" android:pathData="M326,168L332,176L341,177L334,183L336,192L326,187L316,192L318,183L311,177L320,176Z"/>
+    <path android:fillColor="#FF9A54" android:fillAlpha="0.35" android:pathData="M318,91A12,12 0,1 1,318,115A12,12 0,1 1,318,91Z M338,105A8,8 0,1 1,338,121A8,8 0,1 1,338,105Z"/>
+</vector>
