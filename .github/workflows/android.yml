@@ -21,6 +21,10 @@ jobs:
           java-version: '21'
 
       - uses: android-actions/setup-android@v3
+        with:
+          # Google removed the legacy "tools" package; v3 defaults to
+          # "tools platform-tools". Keep only packages that still exist.
+          packages: 'platform-tools'
 
       - name: Install SDK packages
         run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
