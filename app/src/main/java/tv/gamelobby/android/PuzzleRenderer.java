@@ -3,6 +3,9 @@ package tv.gamelobby.android;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.DashPathEffect;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -66,7 +69,10 @@ final class PuzzleRenderer {
     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
     private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
+    private final Paint grayscalePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final Paint connectorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint confettiPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private DashPathEffect connectorDash;
     private final Typeface regular = Typeface.create("sans-serif", Typeface.NORMAL);
     private final Typeface bold = Typeface.create("sans-serif", Typeface.BOLD);
     private final Typeface condensed = Typeface.create("sans-serif-condensed", Typeface.BOLD);
@@ -75,7 +81,7 @@ final class PuzzleRenderer {
     private final RectF sidebarRect = new RectF();
     private final RectF referenceRect = new RectF();
     private final RectF temp = new RectF();
-    private final RectF shadowRect = new RectF();
+    private final RectF labelRect = new RectF();
     private final RectF cursorRect = new RectF();
     private final RectF movingFrom = new RectF();
     private final RectF movingTo = new RectF();
@@ -93,6 +99,7 @@ final class PuzzleRenderer {
     private float scale = 1f;
 
     private int swapA = -1, swapB = -1;
+    private float connectorDashScale;
     private long swapStarted;
 
     private long celebrationStarted = -1;
@@ -107,6 +114,9 @@ final class PuzzleRenderer {
         this.levelNumber = host.levelNumber();
         this.image = image;
         for (int i = 0; i < cells.length; i++) cells[i] = new RectF();
+        ColorMatrix grayscale = new ColorMatrix();
+        grayscale.setSaturation(0f);
+        grayscalePaint.setColorFilter(new ColorMatrixColorFilter(grayscale));
         stroke.setStyle(Paint.Style.STROKE);
         check.setFillType(Path.FillType.WINDING);
     }
@@ -361,23 +371,23 @@ final class PuzzleRenderer {
         for (int i = 0; i < board.count(); i++) {
             if (swapping && (i == swapA || i == swapB)) continue;
             if (!swapping && selected >= 0 && (i == selected || i == cursor)) continue;
-            drawPiece(canvas, board.pieceAt(i), cells[i], 255, false, 0f,
-                    board.pieceAt(i) == i, 0);
+            drawPiece(canvas, board.pieceAt(i), cells[i], 255, board.pieceAt(i) == i);
         }
         if (!swapping && selected >= 0) {
-            drawPiece(canvas, board.pieceAt(selected), cells[selected], 255, true, .035f,
-                    board.pieceAt(selected) == selected, MINT);
+            drawMutedPiece(canvas, board.pieceAt(selected), cells[selected], true);
             if (cursor != selected) {
-                drawPiece(canvas, board.pieceAt(cursor), cells[cursor], 255, true, .020f,
-                        board.pieceAt(cursor) == cursor, GOLD);
+                drawMutedPiece(canvas, board.pieceAt(cursor), cells[cursor], false);
+                drawConnector(canvas, selected, cursor);
             }
+            drawMutedLabel(canvas, cells[selected], true);
+            if (cursor != selected) drawMutedLabel(canvas, cells[cursor], false);
         }
         if (swapping) {
             drawMovingPiece(canvas, board.pieceAt(swapA), cells[swapB], cells[swapA], swapT);
             drawMovingPiece(canvas, board.pieceAt(swapB), cells[swapA], cells[swapB], swapT);
         }
 
-        if (!board.solved) drawCursor(canvas);
+        if (!board.solved && selected < 0) drawCursor(canvas);
     }
 
     private void drawMovingPiece(Canvas canvas, int piece, RectF from, RectF to, float t) {
@@ -385,27 +395,18 @@ final class PuzzleRenderer {
                 from.top + (to.top - from.top) * t,
                 from.right + (to.right - from.right) * t,
                 from.bottom + (to.bottom - from.bottom) * t);
-        drawPiece(canvas, piece, movingFrom, 255, false, 0f, false, 0);
+        drawPiece(canvas, piece, movingFrom, 255, false);
         stroke.setColor(0x66ffd463);
         stroke.setStrokeWidth(2f * scale);
         canvas.drawRoundRect(movingFrom, 6f * scale, 6f * scale, stroke);
     }
 
-    private void drawPiece(Canvas canvas, int piece, RectF cell, int alpha,
-            boolean lifted, float extraScale, boolean correct, int glowColor) {
+    private void drawPiece(Canvas canvas, int piece, RectF cell, int alpha, boolean correct) {
         if (image == null) return;
         float s = scale;
         float gap = Math.min(4.2f * s, Math.max(1.6f * s, cell.width() * .018f));
         temp.set(cell);
         temp.inset(gap, gap);
-        if (lifted) {
-            temp.offset(0, -7f * s);
-        }
-        if (extraScale != 0f) {
-            float halfW = temp.width() / 2f;
-            float halfH = temp.height() / 2f;
-            temp.inset(-halfW * extraScale, -halfH * extraScale);
-        }
         int col = piece % board.cols;
         int row = piece / board.cols;
         int iw = image.getWidth();
@@ -414,18 +415,6 @@ final class PuzzleRenderer {
                 (col + 1) * iw / board.cols, (row + 1) * ih / board.rows);
 
         float radius = Math.max(2f * s, Math.min(7f * s, temp.width() * .045f));
-        if (lifted) {
-            shadowRect.set(temp);
-            shadowRect.offset(4f * s, 10f * s);
-            paint.setColor(0x66000000);
-            canvas.drawRoundRect(shadowRect, radius, radius, paint);
-        }
-        if (glowColor != 0) {
-            glowPaint.setStyle(Paint.Style.STROKE);
-            glowPaint.setStrokeWidth(7f * s);
-            glowPaint.setColor((glowColor & 0x00ffffff) | 0x55000000);
-            canvas.drawRoundRect(temp, radius + 2f * s, radius + 2f * s, glowPaint);
-        }
         canvas.save();
         clip.reset();
         clip.addRoundRect(temp, radius, radius, Path.Direction.CW);
@@ -442,12 +431,120 @@ final class PuzzleRenderer {
         canvas.drawRect(temp.right - 1.6f * s, temp.top, temp.right, temp.bottom, paint);
         canvas.restore();
 
-        stroke.setColor(glowColor == 0 ? 0x44ffffff : glowColor);
-        stroke.setStrokeWidth(glowColor == 0 ? 1f * s : 3f * s);
+        stroke.setColor(0x44ffffff);
+        stroke.setStrokeWidth(1f * s);
         canvas.drawRoundRect(temp, radius, radius, stroke);
         if (correct && !celebrating && alpha == 255) {
             drawCorrectBadge(canvas, temp);
         }
+    }
+
+    private void drawMutedPiece(Canvas canvas, int piece, RectF cell, boolean selected) {
+        if (image == null) return;
+        float s = scale;
+        float gap = Math.min(4.2f * s, Math.max(1.6f * s, cell.width() * .018f));
+        temp.set(cell);
+        temp.inset(gap, gap);
+        int col = piece % board.cols;
+        int row = piece / board.cols;
+        int iw = image.getWidth();
+        int ih = image.getHeight();
+        source.set(col * iw / board.cols, row * ih / board.rows,
+                (col + 1) * iw / board.cols, (row + 1) * ih / board.rows);
+        float radius = Math.max(2f * s, Math.min(7f * s, temp.width() * .045f));
+
+        canvas.save();
+        clip.reset();
+        clip.addRoundRect(temp, radius, radius, Path.Direction.CW);
+        canvas.clipPath(clip);
+        canvas.drawBitmap(image, source, temp, grayscalePaint);
+        paint.setColor(selected ? 0x7a000000 : 0x69000000);
+        canvas.drawRect(temp, paint);
+        canvas.restore();
+
+        stroke.setColor(0xaa000000);
+        stroke.setStrokeWidth(6f * s);
+        canvas.drawRoundRect(temp, radius, radius, stroke);
+        int color = selected ? BLUE : GOLD;
+        stroke.setColor(color);
+        stroke.setStrokeWidth(4f * s);
+        canvas.drawRoundRect(temp, radius, radius, stroke);
+    }
+
+    private void drawMutedLabel(Canvas canvas, RectF cell, boolean selected) {
+        if (image == null) return;
+        float s = scale;
+        float gap = Math.min(4.2f * s, Math.max(1.6f * s, cell.width() * .018f));
+        temp.set(cell);
+        temp.inset(gap, gap);
+
+        String label = host.text(selected
+                ? R.string.puzzle_selected_label : R.string.puzzle_target_label);
+        float textSize = Math.max(22f * s, Math.min(34f * s, temp.height() * .16f));
+        textPaint.setTextSize(textSize);
+        textPaint.setTypeface(bold);
+        textPaint.setTextAlign(Paint.Align.CENTER);
+        textPaint.setColor(INK);
+        float maxWidth = Math.max(1f, temp.width() - 24f * s);
+        float textWidth = textPaint.measureText(label);
+        if (textWidth > maxWidth) {
+            textSize *= maxWidth / textWidth;
+            textPaint.setTextSize(textSize);
+            textWidth = textPaint.measureText(label);
+        }
+        float pillWidth = textWidth + 24f * s;
+        float pillHeight = textSize + 12f * s;
+        float pillBottom = temp.bottom - 8f * s;
+        labelRect.set(temp.centerX() - pillWidth / 2f, pillBottom - pillHeight,
+                temp.centerX() + pillWidth / 2f, pillBottom);
+        paint.setColor(selected ? BLUE : GOLD);
+        canvas.drawRoundRect(labelRect, pillHeight / 2f, pillHeight / 2f, paint);
+        textPaint.setColor(INK);
+        canvas.drawText(label, labelRect.centerX(), labelRect.centerY() + textSize * .35f,
+                textPaint);
+    }
+
+    private void drawConnector(Canvas canvas, int selected, int cursor) {
+        float s = scale;
+        float x1 = cells[selected].centerX();
+        float y1 = cells[selected].centerY();
+        float x2 = cells[cursor].centerX();
+        float y2 = cells[cursor].centerY();
+        connectorPaint.setStyle(Paint.Style.STROKE);
+        connectorPaint.setStrokeWidth(5f * s);
+        connectorPaint.setColor(0x99000000);
+        connectorPaint.setPathEffect(null);
+        canvas.drawLine(x1, y1, x2, y2, connectorPaint);
+        connectorPaint.setStrokeWidth(2.6f * s);
+        connectorPaint.setColor(0xddffd463);
+        if (connectorDash == null || connectorDashScale != s) {
+            connectorDash = new DashPathEffect(new float[]{10f * s, 7f * s}, 0f);
+            connectorDashScale = s;
+        }
+        connectorPaint.setPathEffect(connectorDash);
+        canvas.drawLine(x1, y1, x2, y2, connectorPaint);
+        connectorPaint.setPathEffect(null);
+
+        float cx = (x1 + x2) / 2f;
+        float cy = (y1 + y2) / 2f;
+        float r = 18f * s;
+        paint.setColor(0xee0b1b30);
+        canvas.drawCircle(cx, cy, r, paint);
+        stroke.setColor(GOLD);
+        stroke.setStrokeWidth(2.4f * s);
+        canvas.drawCircle(cx, cy, r, stroke);
+
+        float arm = 10f * s;
+        float dy = 4.5f * s;
+        stroke.setStrokeCap(Paint.Cap.ROUND);
+        stroke.setStrokeWidth(2.4f * s);
+        canvas.drawLine(cx - arm, cy - dy, cx + arm, cy - dy, stroke);
+        canvas.drawLine(cx + arm, cy - dy, cx + arm - 5f * s, cy - dy - 4f * s, stroke);
+        canvas.drawLine(cx + arm, cy - dy, cx + arm - 5f * s, cy - dy + 4f * s, stroke);
+        canvas.drawLine(cx + arm, cy + dy, cx - arm, cy + dy, stroke);
+        canvas.drawLine(cx - arm, cy + dy, cx - arm + 5f * s, cy + dy - 4f * s, stroke);
+        canvas.drawLine(cx - arm, cy + dy, cx - arm + 5f * s, cy + dy + 4f * s, stroke);
+        stroke.setStrokeCap(Paint.Cap.BUTT);
     }
 
     private void drawCorrectBadge(Canvas canvas, RectF pieceRect) {

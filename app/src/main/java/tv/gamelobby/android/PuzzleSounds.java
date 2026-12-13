@@ -8,6 +8,9 @@ import android.os.SystemClock;
 
 /** Original synthesized effects and a looping music bed for the jigsaw game. */
 final class PuzzleSounds {
+    private static final float MUSIC_VOLUME = .12f;
+    private static final float MUSIC_DUCKED = .06f;
+
     enum Cue {
         MOVE(R.raw.puzzle_move, .16f),
         SELECT(R.raw.puzzle_select, .38f),
@@ -45,7 +48,7 @@ final class PuzzleSounds {
             music = MediaPlayer.create(context, R.raw.puzzle_music);
             if (music != null) {
                 music.setLooping(true);
-                float volume = ducked ? .11f : .22f;
+                float volume = ducked ? MUSIC_DUCKED : MUSIC_VOLUME;
                 music.setVolume(volume, volume);
                 music.start();
             }
@@ -104,7 +107,7 @@ final class PuzzleSounds {
 
     void duckMusic(boolean ducked) {
         if (music != null) {
-            float volume = ducked ? .11f : .22f;
+            float volume = ducked ? MUSIC_DUCKED : MUSIC_VOLUME;
             music.setVolume(volume, volume);
         }
     }

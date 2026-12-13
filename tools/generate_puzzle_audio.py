@@ -31,7 +31,7 @@ SR = 24000
 MUSIC_SR = 22050
 TAU = 2.0 * math.pi
 FIXED_OGG_SERIAL = 0x50555A5A  # "PUZZ"
-BPM = 96
+BPM = 72
 BARS = 16
 BEAT = int(round(MUSIC_SR * 60.0 / BPM))
 BAR = BEAT * 4
@@ -52,14 +52,14 @@ PROGRESSION = [
 ]
 
 MELODY = [
-    72, 74, 76, 79, 76, 74, 72, 67,
-    71, 74, 79, 76, 74, 71, 67, 62,
-    69, 72, 76, 81, 79, 76, 72, 69,
-    69, 72, 77, 81, 79, 77, 74, 69,
-    72, 76, 79, 84, 81, 79, 76, 72,
-    74, 79, 83, 86, 83, 79, 74, 71,
-    69, 72, 76, 81, 79, 76, 72, 69,
-    77, 74, 72, 69, 71, 74, 77, 79,
+    72, None, 76, 79, 74, None, 72, None,
+    71, None, 74, 79, 76, None, 71, None,
+    69, None, 72, 76, 81, None, 79, 76,
+    69, None, 72, 77, 81, None, 77, 74,
+    72, None, 76, 79, 84, None, 81, 79,
+    74, None, 79, 83, 86, None, 83, 79,
+    69, None, 72, 76, 81, None, 79, 76,
+    77, None, 74, 72, 69, None, 71, 74,
 ]
 
 
@@ -320,69 +320,39 @@ def pluck_voice(frequency: float, length: int, velocity: float) -> list[float]:
     return lowpass(out, 7200.0, MUSIC_SR)
 
 
-def shaker_voice(rng: random.Random) -> list[float]:
-    length = int(.06 * MUSIC_SR)
-    raw = highpass(noise(length, rng), 6500.0, MUSIC_SR)
-    out = [0.0] * length
-    for i in range(length):
-        t = i / MUSIC_SR
-        out[i] = raw[i] * math.exp(-t / .017) * .20
-    return out
-
-
-def soft_kick(rng: random.Random) -> list[float]:
-    length = int(.30 * MUSIC_SR)
-    out = [0.0] * length
-    phase = 0.0
-    for i in range(length):
-        t = i / MUSIC_SR
-        frequency = 52.0 + 68.0 * math.exp(-t / .040)
-        phase = (phase + TAU * frequency / MUSIC_SR) % TAU
-        out[i] = math.sin(phase) * math.exp(-t / .13) * min(1.0, t / .002)
-    out[0] += rng.uniform(-1, 1) * .03
-    return lowpass(out, 1900.0, MUSIC_SR)
-
-
 def render_music() -> array.array:
-    rng = random.Random(0x50555A5A)
     pad = array.array("d", [0.0]) * MUSIC_N
     bass = array.array("d", [0.0]) * MUSIC_N
     melody = array.array("d", [0.0]) * MUSIC_N
     sparkle = array.array("d", [0.0]) * MUSIC_N
-    drums = array.array("d", [0.0]) * MUSIC_N
 
     for bar, (root, chord) in enumerate(PROGRESSION):
         start_bar = bar * BAR
         for note in chord:
-            wrap_add(pad, start_bar, pad_voice(midi_hz(note), BAR + int(.8 * MUSIC_SR)), .10)
+            wrap_add(pad, start_bar, pad_voice(midi_hz(note), BAR + int(.8 * MUSIC_SR)), .13)
         for beat in (0, 2):
             start = start_bar + beat * BEAT
-            wrap_add(bass, start, bass_voice(midi_hz(root), int(.55 * MUSIC_SR), .34))
-        for eighth in range(8):
-            start = start_bar + eighth * EIGHTH
-            note = MELODY[(bar * 8 + eighth) % len(MELODY)]
-            if eighth in (2, 5, 7) and bar % 4 == 3:
+            wrap_add(bass, start, bass_voice(midi_hz(root), int(.85 * MUSIC_SR), .20))
+        for beat in range(4):
+            note = MELODY[(bar * 4 + beat) % len(MELODY)]
+            if note is None:
                 continue
-            velocity = .27 if eighth % 2 else .34
-            wrap_add(melody, start, pluck_voice(midi_hz(note), int(.55 * MUSIC_SR), velocity))
-        # A tiny glockenspiel answer at the end of every second bar.
+            start = start_bar + beat * BEAT
+            velocity = .19 if beat == 0 else .15
+            wrap_add(melody, start, pluck_voice(midi_hz(note), int(.90 * MUSIC_SR), velocity))
+        # A quiet music-box answer at the end of every second bar.
         if bar % 2 == 1:
-            wrap_add(sparkle, start_bar + 6 * EIGHTH,
-                     pluck_voice(midi_hz(chord[3] + 12), int(.45 * MUSIC_SR), .16))
-        for beat in (0, 2):
-            wrap_add(drums, start_bar + beat * BEAT, soft_kick(rng), .40)
-        for eighth in range(8):
-            if eighth % 2 == 0:
-                wrap_add(drums, start_bar + eighth * EIGHTH, shaker_voice(rng), .55)
+            wrap_add(sparkle, start_bar + 3 * BEAT + EIGHTH,
+                     pluck_voice(midi_hz(chord[3] + 12), int(.70 * MUSIC_SR), .08))
 
     mix = array.array("d", [0.0]) * MUSIC_N
     for i in range(MUSIC_N):
-        mix[i] = pad[i] + bass[i] + melody[i] + sparkle[i] + drums[i]
-    mix = periodic_lowpass(mix, 9800.0)
+        mix[i] = pad[i] + bass[i] + melody[i] + sparkle[i]
+    mix = periodic_lowpass(mix, 7600.0)
     peak = max(abs(v) for v in mix)
-    gain = db_amp(-2.0) / peak
+    gain = db_amp(-3.0) / peak
     for i in range(MUSIC_N):
-        mix[i] = math.tanh(mix[i] * gain * 1.08) * .76
+        mix[i] = math.tanh(mix[i] * gain * 1.04) * .72
     return mix
 
 
