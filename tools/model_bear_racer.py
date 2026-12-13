@@ -235,7 +235,7 @@ reflect = material("Reflective", (0.75, 0.76, 0.74), 0.22, metallic=0.85)
 scarf = material("Scarf", (0.42, 0.065, 0.004), 0.72, sheen=0.45,
                  noise_scale=160, noise_strength=0.12)
 strap = material("Strap", (0.025, 0.025, 0.025), 0.6)
-frame = material("Bike frame", (0.018, 0.22, 0.20), 0.26, metallic=0.65, coat=0.4)
+frame = material("Racer frame", (0.018, 0.22, 0.20), 0.26, metallic=0.65, coat=0.4)
 frame_light = material("Racer paint highlight", (0.05, 0.40, 0.35), 0.22, metallic=0.55)
 car_paint = material("Racer paint", (0.006, 0.15, 0.13), 0.22, metallic=0.62, coat=0.55)
 car_dark = material("Racer carbon", (0.018, 0.022, 0.025), 0.38, metallic=0.35)
@@ -447,7 +447,7 @@ parent_keep(neck, body)
 # Tail.
 tail = sphere("tail", (0, 0.25, 1.00), (0.075, 0.07, 0.08), fur)
 parent_keep(tail, body)
-# Legs and feet. Feet rest near the pedals.
+# Legs tucked into the footwell.
 for side in (-1, 1):
     hip = (side * 0.14, 0.06, 0.91)
     knee = (side * 0.18, 0.26, 0.72)
@@ -463,7 +463,7 @@ for side in (-1, 1):
         sphere("claw %d %d" % (side, toe),
                (side * 0.145 + toe * 0.025, 0.20, 0.44),
                (0.010, 0.020, 0.010), nose, segments=12, rings=8)
-# Arms to the handlebar grips.
+# Arms toward the steering wheel.
 for side in (-1, 1):
     shoulder = (side * 0.23, 0.02, 1.34)
     elbow = (side * 0.27, 0.22, 1.20)

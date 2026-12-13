@@ -23,7 +23,7 @@ import tv.gamelobby.android.BearRacerScores.Entry;
 
 /**
  * All vector drawing for Bear Racer, rasterised directly at buffer resolution.
- * The four photographic backdrops are drawn without upscaling; the road, bike,
+ * The four photographic backdrops are drawn without upscaling; the road, car,
  * bridge, tunnel, obstacles, particles and HUD are drawn per frame.
  */
 final class BearRacerRenderer {

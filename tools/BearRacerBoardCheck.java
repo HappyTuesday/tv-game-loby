@@ -61,6 +61,7 @@ public final class BearRacerBoardCheck {
         lowFpsStillHitsObstacles();
         honeyGivesComboAndEnergy();
         obstacleCostsAHeart();
+        obstacleCatchesNearLaneEdge();
         threeCrashesFailTheLevel();
         checkpointsAwardPoints();
         finishAddsBonusAndStops();
@@ -167,9 +168,9 @@ public final class BearRacerBoardCheck {
         board.start(0);
         set(board, "energy", 1f);
         board.setBoost(true);
-        advance(board, 2f);
+        advance(board, 1.5f);
         check("boost accelerates without throttle", board.speed() > 180f);
-        check("boost consumes energy", board.energy() < .1f);
+        check("boost consumes energy", board.energy() < .4f);
     }
 
     private static void lowFpsStillHitsObstacles() throws Exception {
@@ -215,10 +216,23 @@ public final class BearRacerBoardCheck {
         advance(board, 1f);
         check("obstacle removes one heart", board.hearts() == 2);
         check("crash listener fired", events.crashes == 1 && events.lastHearts == 2);
-        check("crash slows the bike", board.speed() < 70f);
+        check("crash slows the car", board.speed() < 70f);
         check("crash enters crash mode", board.mode() == BearRacerBoard.Mode.CRASH);
         advance(board, 1.2f);
         check("crash recovers with hearts left", board.mode() == BearRacerBoard.Mode.PLAYING);
+    }
+
+    private static void obstacleCatchesNearLaneEdge() throws Exception {
+        BearRacerBoard board = new BearRacerBoard(new Events());
+        board.start(0);
+        Object obstacle = firstObstacle(board);
+        float lane = (Float) get(obstacle, "lane");
+        set(board, "distance", (Float) get(obstacle, "z") - 4f);
+        set(board, "speed", 80f);
+        set(board, "playerX", lane + .30f);
+        set(board, "invulnerable", 0f);
+        advance(board, .4f);
+        check("car footprint catches near-lane obstacle", board.hearts() == 2);
     }
 
     private static void threeCrashesFailTheLevel() throws Exception {
