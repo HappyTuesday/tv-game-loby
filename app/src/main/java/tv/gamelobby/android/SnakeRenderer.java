@@ -163,10 +163,13 @@ final class SnakeRenderer {
                 bestText = "";
             }
         } else {
-            int best = ranking.get(0).score;
+            int best = ranking.get(0).level;
             if (best != bestShown) {
                 bestShown = best;
-                bestText = formatScore(best);
+                bestText = best >= SnakeBoard.MAX_LEVEL
+                        ? host.text(R.string.snake_level_best_final)
+                        : best <= 0 ? host.text(R.string.snake_level_zero)
+                        : host.text(R.string.snake_level_best_value, best);
             }
         }
     }
@@ -202,6 +205,7 @@ final class SnakeRenderer {
                     || (board.mode() == SnakeBoard.Mode.REVIVING && board.answered())) {
                 drawQuestion(canvas);
             }
+            if (board.mode() == SnakeBoard.Mode.LEVEL_CLEAR) drawLevelClear(canvas);
             if (board.mode() == SnakeBoard.Mode.OVER) drawResult(canvas);
         }
         drawEffects(canvas);
@@ -250,8 +254,16 @@ final class SnakeRenderer {
             String action = host.text(host.selectedAction() == 0 ? R.string.snake_replay
                     : host.selectedAction() == 1 ? R.string.snake_lobby
                     : R.string.snake_clear_scores);
-            return host.text(R.string.snake_result_accessibility, board.score(), board.length(),
-                    rank, action);
+            return host.text(R.string.snake_result_accessibility, board.clearedLevels(),
+                    SnakeBoard.MAX_LEVEL, board.score(), rank, action);
+        }
+        if (board.mode() == SnakeBoard.Mode.LEVEL_CLEAR) {
+            if (board.clearedLevels() >= SnakeBoard.MAX_LEVEL) {
+                return host.text(R.string.snake_level_clear_accessibility_final,
+                        board.levelFoods(), board.levelTarget());
+            }
+            return host.text(R.string.snake_level_clear_accessibility, board.level(),
+                    board.levelFoods(), board.levelTarget());
         }
         if (board.mode() == SnakeBoard.Mode.QUESTION
                 || board.mode() == SnakeBoard.Mode.QUESTION_RESULT
@@ -260,8 +272,9 @@ final class SnakeRenderer {
                     + board.option(board.selectedOption());
             return host.text(R.string.snake_question_accessibility, board.questionText(), option);
         }
-        return host.text(R.string.snake_accessibility, board.score(), board.length(),
-                board.combo(), board.revivesLeft(), board.speedLevel());
+        return host.text(R.string.snake_accessibility, board.level(), board.levelFoods(),
+                board.levelTarget(), board.score(), board.length(), board.combo(),
+                board.revivesLeft(), board.speedLevel());
     }
 
     // --- effects -----------------------------------------------------------
@@ -331,6 +344,21 @@ final class SnakeRenderer {
                 GOLD, 10, 150f, .5f, 5f, 0);
     }
 
+    void fxLevelStart(int level, int target) {
+        callout = new Callout(host.text(R.string.snake_level_start, level, target),
+                host.text(R.string.snake_level_start_sub), MINT, 1.8f);
+        burst(W / 2f, 300, MINT, 12, 180f, .7f, 5f, 1);
+    }
+
+    void fxLevelClear(boolean finalLevel) {
+        callout = null;
+        shake = 1f;
+        flash = .4f;
+        flashColor = finalLevel ? 0xfffff1b8 : 0xff7fd6a0;
+        burst(W / 2f, 430, GOLD, 36, 300f, 1.2f, 8f, 1);
+        burst(W / 2f, 430, MINT, 18, 220f, 1.0f, 6f, 0);
+    }
+
     void fxGameOver() {
         resultClock = 0;
     }
@@ -349,6 +377,8 @@ final class SnakeRenderer {
         textCenter(canvas, host.text(R.string.snake_english), 960, 196, 22, MINT, bold, 3);
         titleText(canvas, host.text(R.string.snake_title), 960, 286, 92, INK, 5);
         textCenter(canvas, host.text(R.string.snake_subtitle), 960, 350, 24, INK_SOFT, regular, 0);
+        drawLevelTrack(canvas, 960, 396, 58, 34, bestShown < 0 ? 0 : bestShown, -1, 1f);
+        textCenter(canvas, host.text(R.string.snake_level_path), 960, 382, 13, INK_SOFT, bold, 0);
 
         drawTitleSnake(canvas);
         drawTitleFoods(canvas);
@@ -454,7 +484,7 @@ final class SnakeRenderer {
         drawFloatingFood(canvas, SnakeBoard.FoodKind.STRAWBERRY, 1510, 420, 1.1f);
         drawFloatingFood(canvas, SnakeBoard.FoodKind.RABBIT, 300, 612, 1.1f);
         drawFloatingFood(canvas, SnakeBoard.FoodKind.BUTTERFLY, 1630, 606, 1.05f);
-        drawFloatingFood(canvas, SnakeBoard.FoodKind.CUPCAKE, 960, 404, 1f);
+        drawFloatingFood(canvas, SnakeBoard.FoodKind.CUPCAKE, 180, 520, 1f);
     }
 
     private void drawFloatingFood(Canvas canvas, SnakeBoard.FoodKind kind, float x, float y,
@@ -467,11 +497,44 @@ final class SnakeRenderer {
 
     private void drawGame(Canvas canvas) {
         drawHud(canvas);
+        drawLevelBadge(canvas);
         drawBoardEdgeGlow(canvas);
         drawFoods(canvas);
         drawSnake(canvas);
         drawPredators(canvas);
         drawFooter(canvas);
+    }
+
+    private void drawLevelBadge(Canvas canvas) {
+        rounded(canvas, 16, 20, 160, 94, 20, 0xe8fff8e7, GOLD_DEEP, 2.5f);
+        textCenter(canvas, host.text(R.string.snake_level_badge, board.level()), 96, 50, 15,
+                INK_SOFT, bold, 0);
+        textCenter(canvas, host.text(R.string.snake_level_progress, board.levelFoods(),
+                board.levelTarget()), 96, 86, 25, INK, rounded, 0);
+        float pct = board.levelTarget() <= 0 ? 0f
+                : Math.min(1f, board.levelFoods() / (float) board.levelTarget());
+        rounded(canvas, 36, 100, 120, 7, 3.5f, 0x33a57a45, 0, 0);
+        if (pct > 0) {
+            rounded(canvas, 36, 100, 120 * pct, 7, 3.5f, GOLD, 0, 0);
+        }
+    }
+
+    private void drawLevelTrack(Canvas canvas, float centerX, float y, float badgeW, float badgeH,
+            int cleared, int current, float alpha) {
+        float gap = 10;
+        float total = SnakeBoard.MAX_LEVEL * badgeW + (SnakeBoard.MAX_LEVEL - 1) * gap;
+        float start = centerX - total / 2f;
+        for (int i = 0; i < SnakeBoard.MAX_LEVEL; i++) {
+            float bx = start + i * (badgeW + gap);
+            boolean done = i < cleared;
+            boolean active = i == current;
+            int fill = done ? GOLD : active ? 0xffdff5e4 : 0xd8fff8e7;
+            int border = done ? GOLD_DEEP : active ? 0xff3f9d6a : 0x55b57c3e;
+            rounded(canvas, bx, y, badgeW, badgeH, 10, withAlpha(fill, alpha),
+                    withAlpha(border, alpha), done || active ? 2.5f : 1.5f);
+            textCenter(canvas, Integer.toString(i + 1), bx + badgeW / 2f, y + badgeH * .68f,
+                    17, withAlpha(INK, alpha), bold, 0);
+        }
     }
 
     private void drawHud(Canvas canvas) {
@@ -534,9 +597,14 @@ final class SnakeRenderer {
         textCenter(canvas, host.text(R.string.snake_controls_hint), 960, 1070, 14, 0xff4f3a20,
                 bold, 0);
         int next = board.nextPredatorIn();
-        String left = next >= 0
-                ? host.text(R.string.snake_next_animal, Math.max(0, next))
-                : host.text(R.string.snake_animals, board.predatorsSpawned());
+        String left;
+        if (next >= 0) {
+            left = host.text(R.string.snake_next_animal, Math.max(0, next));
+        } else if (board.predatorsSpawned() > 0) {
+            left = host.text(R.string.snake_animals, board.predatorsSpawned());
+        } else {
+            left = host.text(R.string.snake_no_animals);
+        }
         textLeft(canvas, left, 224, 1070, 14, 0xff6b4a28, bold);
         if (board.boost()) {
             textRight(canvas, host.text(R.string.snake_boost_on), 1696, 1070, 14, 0xffa04a12, bold);
@@ -1167,7 +1235,7 @@ final class SnakeRenderer {
         textRight(canvas, host.text(R.string.snake_question_stars), x + w - 58, y + 66, 14,
                 INK_SOFT, bold);
         for (int i = 0; i < board.maxRevives(); i++) {
-            star(canvas, x + w - 128 + i * 32, y + 105, 11, GOLD, i < board.revivesLeft());
+            star(canvas, x + w - 190 + i * 32, y + 105, 11, GOLD, i < board.revivesLeft());
         }
 
         rounded(canvas, W / 2f - 360, y + 158, 720, 112, 28, 0xffffefc9, 0x33e8a93c, 2);
@@ -1234,6 +1302,41 @@ final class SnakeRenderer {
 
     // --- result ------------------------------------------------------------
 
+    private void drawLevelClear(Canvas canvas) {
+        float fade = Math.min(1f, (board.modeTime() + .06f) / .22f);
+        paint.setShader(null);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(withAlpha(0xd90d241b, fade));
+        canvas.drawRect(0, 0, W, H, paint);
+        canvas.save();
+        canvas.translate(0, (1f - fade) * 24f);
+        float x = 380, y = 190, w = 1160, h = 560;
+        rounded(canvas, x + 10, y + 14, w, h, 38, 0x44102a1e, 0, 0);
+        rounded(canvas, x, y, w, h, 38, CREAM, GOLD_DEEP, 4);
+        rounded(canvas, x + 18, y + 18, w - 36, h - 36, 30, 0x00ffffff, 0x33e8a93c, 1.5f);
+        boolean finalLevel = board.clearedLevels() >= SnakeBoard.MAX_LEVEL;
+        String title = finalLevel ? host.text(R.string.snake_level_clear_final)
+                : host.text(R.string.snake_level_clear_title, board.level());
+        textCenter(canvas, title, W / 2f, y + 100, 50, INK, rounded, 0);
+        textCenter(canvas, host.text(R.string.snake_level_clear_body, board.levelFoods(),
+                board.levelTarget()), W / 2f, y + 158, 22, INK_SOFT, regular, 0);
+        drawLevelTrack(canvas, W / 2f, y + 206, 58, 34, board.clearedLevels(), -1, 1f);
+        if (finalLevel) {
+            textCenter(canvas, host.text(R.string.snake_level_final_body), W / 2f, y + 340, 24,
+                    GOLD_DEEP, bold, 0);
+        } else {
+            textCenter(canvas, host.text(R.string.snake_level_next, board.level() + 1,
+                    SnakeBoard.targetForLevel(board.level() + 1)), W / 2f, y + 340, 21,
+                    INK_SOFT, bold, 0);
+        }
+        float pct = Math.min(1f, board.modeTime() / 2.2f);
+        rounded(canvas, W / 2f - 200, y + 432, 400, 10, 5, 0x33a57a45, 0, 0);
+        if (pct > 0) rounded(canvas, W / 2f - 200, y + 432, 400 * pct, 10, 5, GOLD, 0, 0);
+        textCenter(canvas, host.text(R.string.snake_level_auto), W / 2f, y + 486, 15, INK_SOFT,
+                regular, 0);
+        canvas.restore();
+    }
+
     private void drawResult(Canvas canvas) {
         float fade = Math.min(1f, resultClock / .35f);
         paint.setShader(null);
@@ -1249,14 +1352,23 @@ final class SnakeRenderer {
 
         textLeft(canvas, host.text(R.string.snake_result_title), x + 66, y + 86, 44, INK,
                 rounded);
-        if (board.challenge()) {
-            rounded(canvas, x + 330, y + 52, 92, 32, 16, GOLD_DEEP, 0, 0);
-            textCenter(canvas, host.text(R.string.snake_challenge_tag), x + 376, y + 75, 15,
+        float tagX = x + 330;
+        if (board.clearedLevels() >= SnakeBoard.MAX_LEVEL) {
+            rounded(canvas, tagX, y + 52, 112, 34, 17, GOLD_DEEP, 0, 0);
+            textCenter(canvas, host.text(R.string.snake_result_final_tag), tagX + 56, y + 76, 15,
                     CREAM, bold, 0);
+            tagX += 124;
+        }
+        if (board.challenge()) {
+            rounded(canvas, tagX, y + 52, 92, 32, 16, GOLD_DEEP, 0, 0);
+            textCenter(canvas, host.text(R.string.snake_challenge_tag), tagX + 46, y + 75, 15,
+                    CREAM, bold, 0);
+            tagX += 104;
         }
         if (host.newBest()) {
-            rounded(canvas, x + 460, y + 52, 112, 34, 17, GOLD, 0, 0);
-            textCenter(canvas, host.text(R.string.snake_new_best), x + 516, y + 76, 16, INK, bold, 0);
+            rounded(canvas, tagX, y + 52, 112, 34, 17, GOLD, 0, 0);
+            textCenter(canvas, host.text(R.string.snake_new_best), tagX + 56, y + 76, 16, INK,
+                    bold, 0);
         }
         textLeft(canvas, host.text(R.string.snake_result_score), x + 66, y + 190, 17, INK_SOFT, bold);
         textLeft(canvas, formatScore(board.score()), x + 66, y + 266, 72, INK, rounded);
@@ -1265,11 +1377,14 @@ final class SnakeRenderer {
                 : host.text(R.string.snake_rank_none);
         textLeft(canvas, rank, x + 72, y + 306, 17, INK_SOFT, bold);
 
-        resultStat(canvas, x + 66, y + 352, host.text(R.string.snake_result_length),
-                host.text(R.string.snake_length_value, board.length()));
-        resultStat(canvas, x + 286, y + 352, host.text(R.string.snake_result_time),
+        resultStat(canvas, x + 66, y + 352, host.text(R.string.snake_result_level),
+                host.text(R.string.snake_result_level_value, board.clearedLevels(),
+                        SnakeBoard.MAX_LEVEL));
+        resultStat(canvas, x + 206, y + 352, host.text(R.string.snake_result_max_length),
+                host.text(R.string.snake_length_value, board.maxLength()));
+        resultStat(canvas, x + 346, y + 352, host.text(R.string.snake_result_time),
                 formatTime(Math.round(board.elapsed())));
-        resultStat(canvas, x + 506, y + 352, host.text(R.string.snake_result_foods),
+        resultStat(canvas, x + 486, y + 352, host.text(R.string.snake_result_foods),
                 host.text(R.string.snake_food_count, board.foodsEaten()));
 
         String stored = host.resultCleared()
@@ -1316,13 +1431,15 @@ final class SnakeRenderer {
         float top = y + 44;
         float rowHeight = 45;
         textLeft(canvas, host.text(R.string.snake_rank_header), x + 8, top + 22, 12, INK_SOFT, bold);
-        textLeft(canvas, host.text(R.string.snake_rank_score_header), x + 100, top + 22, 12,
+        textLeft(canvas, host.text(R.string.snake_rank_level_header), x + 70, top + 22, 12,
                 INK_SOFT, bold);
-        textLeft(canvas, host.text(R.string.snake_rank_length_header), x + 330, top + 22, 12,
+        textLeft(canvas, host.text(R.string.snake_rank_score_header), x + 160, top + 22, 12,
                 INK_SOFT, bold);
-        textLeft(canvas, host.text(R.string.snake_rank_time_header), x + 470, top + 22, 12,
+        textLeft(canvas, host.text(R.string.snake_rank_length_header), x + 360, top + 22, 12,
                 INK_SOFT, bold);
-        textLeft(canvas, host.text(R.string.snake_rank_mode_header), x + 610, top + 22, 12,
+        textLeft(canvas, host.text(R.string.snake_rank_time_header), x + 500, top + 22, 12,
+                INK_SOFT, bold);
+        textLeft(canvas, host.text(R.string.snake_rank_mode_header), x + 640, top + 22, 12,
                 INK_SOFT, bold);
         stroke.setShader(null);
         stroke.setStyle(Paint.Style.STROKE);
@@ -1355,21 +1472,24 @@ final class SnakeRenderer {
         }
         int color = current ? INK : INK_SOFT;
         textLeft(canvas, Integer.toString(rank), x + 8, y + 28, 16, color, bold);
-        textLeft(canvas, formatScore(entry.score), x + 100, y + 28, 16, current ? INK : INK, bold);
-        textLeft(canvas, host.text(R.string.snake_length_value, entry.length), x + 330, y + 28, 14,
+        String levelText = entry.level <= 0 ? host.text(R.string.snake_level_rank_zero)
+                : host.text(R.string.snake_level_value, entry.level);
+        textLeft(canvas, levelText, x + 70, y + 28, 14, color, bold);
+        textLeft(canvas, formatScore(entry.score), x + 160, y + 28, 16, INK, bold);
+        textLeft(canvas, host.text(R.string.snake_length_value, entry.length), x + 360, y + 28, 14,
                 color, regular);
-        textLeft(canvas, formatTime(entry.seconds), x + 470, y + 28, 14, color, regular);
+        textLeft(canvas, formatTime(entry.seconds), x + 500, y + 28, 14, color, regular);
         if (entry.challenge) {
-            rounded(canvas, x + 610, y + 7, 56, 24, 12, 0xffffe9a8, 0x55e8a93c, 1);
-            textCenter(canvas, host.text(R.string.snake_challenge_tag), x + 638, y + 24, 11,
+            rounded(canvas, x + 640, y + 7, 56, 24, 12, 0xffffe9a8, 0x55e8a93c, 1);
+            textCenter(canvas, host.text(R.string.snake_challenge_tag), x + 668, y + 24, 11,
                     INK, bold, 0);
         } else {
-            textLeft(canvas, host.text(R.string.snake_mode_relaxed), x + 610, y + 26, 12,
+            textLeft(canvas, host.text(R.string.snake_mode_relaxed), x + 640, y + 26, 12,
                     color, regular);
         }
         if (current) {
-            rounded(canvas, x + 790, y + 7, 58, 24, 12, INK, 0, 0);
-            textCenter(canvas, host.text(R.string.snake_this_run), x + 819, y + 24, 11,
+            rounded(canvas, x + 850, y + 7, 58, 24, 12, INK, 0, 0);
+            textCenter(canvas, host.text(R.string.snake_this_run), x + 879, y + 24, 11,
                     CREAM, bold, 0);
         }
     }

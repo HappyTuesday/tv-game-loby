@@ -15,14 +15,15 @@ final class SnakeScores {
     private static final int KEEP = 100;
 
     static final class Entry {
-        final int score, length, seconds, foods;
+        final int score, level, length, seconds, foods;
         final boolean challenge;
         final long time;
         final String runId;
 
-        Entry(int score, int length, int seconds, int foods, boolean challenge, long time,
-                String runId) {
+        Entry(int score, int level, int length, int seconds, int foods, boolean challenge,
+                long time, String runId) {
             this.score = score;
+            this.level = level;
             this.length = length;
             this.seconds = seconds;
             this.foods = foods;
@@ -45,11 +46,19 @@ final class SnakeScores {
             String[] rows = stored.split("\\n");
             for (String row : rows) {
                 String[] parts = row.split(",", -1);
-                if (parts.length != 7) continue;
                 try {
-                    entries.add(new Entry(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]),
-                            Integer.parseInt(parts[2]), Integer.parseInt(parts[3]),
-                            Integer.parseInt(parts[4]) != 0, Long.parseLong(parts[5]), parts[6]));
+                    if (parts.length == 8) {
+                        entries.add(new Entry(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]),
+                                Integer.parseInt(parts[2]), Integer.parseInt(parts[3]),
+                                Integer.parseInt(parts[4]), Integer.parseInt(parts[5]) != 0,
+                                Long.parseLong(parts[6]), parts[7]));
+                    } else if (parts.length == 7) {
+                        // 0.10.0 rows have no cleared-level column; treat them as level one.
+                        entries.add(new Entry(Integer.parseInt(parts[0]), 1,
+                                Integer.parseInt(parts[1]), Integer.parseInt(parts[2]),
+                                Integer.parseInt(parts[3]), Integer.parseInt(parts[4]) != 0,
+                                Long.parseLong(parts[5]), parts[6]));
+                    }
                 } catch (NumberFormatException ignored) {
                     // A partially written row must not break the rest of the board.
                 }
@@ -74,10 +83,10 @@ final class SnakeScores {
         for (int i = 0; i < keep; i++) {
             Entry row = entries.get(i);
             if (rows.length() > 0) rows.append('\n');
-            rows.append(row.score).append(',').append(row.length).append(',')
-                    .append(row.seconds).append(',').append(row.foods).append(',')
-                    .append(row.challenge ? 1 : 0).append(',').append(row.time).append(',')
-                    .append(row.runId);
+            rows.append(row.score).append(',').append(row.level).append(',')
+                    .append(row.length).append(',').append(row.seconds).append(',')
+                    .append(row.foods).append(',').append(row.challenge ? 1 : 0).append(',')
+                    .append(row.time).append(',').append(row.runId);
         }
         prefs.edit().putString(KEY, rows.toString()).commit();
         return rank;
@@ -99,7 +108,8 @@ final class SnakeScores {
 
     private static void sort(List<Entry> entries) {
         Collections.sort(entries, (a, b) -> {
-            int order = Integer.compare(b.score, a.score);
+            int order = Integer.compare(b.level, a.level);
+            if (order == 0) order = Integer.compare(b.score, a.score);
             if (order == 0) order = Integer.compare(b.length, a.length);
             if (order == 0) order = Integer.compare(b.seconds, a.seconds);
             if (order == 0) order = Integer.compare(b.foods, a.foods);

@@ -283,16 +283,16 @@
     <string name="puzzle_cleared_scores_empty">本机拼图榜单已清空。</string>
 
     <string name="snake_title">贪吃蛇乐园</string>
-    <string name="snake_description">带小蛇在花园里吃点心，躲开狐狸和刺猬；答对数学题就能复活。</string>
+    <string name="snake_description">带小蛇闯过 8 关，躲开狐狸和刺猬；答对数学题就能复活。</string>
     <string name="snake_english">SNAKE GARDEN</string>
-    <string name="snake_subtitle">陪小蛇吃点心，答对数学题还能复活</string>
+    <string name="snake_subtitle">陪小蛇闯过 8 关，答对数学题还能复活</string>
     <string name="snake_best">本机最高</string>
     <string name="snake_no_record">暂无纪录</string>
     <string name="snake_press_start">按 确定 / A 开始</string>
     <string name="snake_mode_relaxed">悠闲花园</string>
-    <string name="snake_mode_relaxed_sub">慢慢吃，慢慢长大</string>
+    <string name="snake_mode_relaxed_sub">吃够点心，逐关前进</string>
     <string name="snake_mode_challenge">挑战花园</string>
-    <string name="snake_mode_challenge_sub">动物更早出现，只有 2 颗复活星</string>
+    <string name="snake_mode_challenge_sub">动物更早出现，只有 3 颗复活星</string>
     <string name="snake_mode_hint">左右选择模式 · 确定开始</string>
     <string name="snake_selected">已选择</string>
     <string name="snake_control_turn">方向键转向</string>
@@ -307,6 +307,7 @@
     <string name="snake_time">时间</string>
     <string name="snake_next_animal">下一只动物 %1$d 秒</string>
     <string name="snake_animals">动物 ×%1$d</string>
+    <string name="snake_no_animals">本关无动物</string>
     <string name="snake_controls_hint">方向键转向　·　按住 X / R2 加速　·　返回 / B 暂停</string>
     <string name="snake_boost_on">加速中</string>
     <string name="snake_eat_points">+%1$d</string>
@@ -326,7 +327,6 @@
     <string name="snake_question_wrong">正确答案是 %1$d，本局结束</string>
     <string name="snake_result_title">本局结算</string>
     <string name="snake_result_score">本局得分</string>
-    <string name="snake_result_length">最终长度</string>
     <string name="snake_result_time">存活时间</string>
     <string name="snake_result_foods">吃到食物</string>
     <string name="snake_food_count">%1$d 个</string>
@@ -339,7 +339,7 @@
     <string name="snake_ranking">本机排行榜</string>
     <string name="snake_rank_header">名次</string>
     <string name="snake_rank_score_header">得分</string>
-    <string name="snake_rank_length_header">长度</string>
+    <string name="snake_rank_length_header">最长</string>
     <string name="snake_rank_time_header">时间</string>
     <string name="snake_rank_mode_header">模式</string>
     <string name="snake_ranking_empty">还没有记录。完成一局后，成绩会出现在这里。</string>
@@ -354,10 +354,34 @@
     <string name="snake_clear_yes">确认清空</string>
     <string name="snake_clear_hint">左右选择 · 确定确认</string>
     <string name="snake_rank_footer">上下选择 · 确定确认 · 返回暂停</string>
-    <string name="snake_accessibility">贪吃蛇乐园，得分 %1$d，长度 %2$d，连吃 %3$d，复活星 %4$d，速度 %5$d</string>
+
+    <string name="snake_level_start">第 %1$d 关 · 目标 %2$d 个点心</string>
+    <string name="snake_level_start_sub">吃够点心就能过关</string>
+    <string name="snake_level_badge">第 %1$d 关</string>
+    <string name="snake_level_progress">%1$d / %2$d</string>
+    <string name="snake_level_value">%1$d 关</string>
+    <string name="snake_level_best_value">第 %1$d 关</string>
+    <string name="snake_level_zero">尚未过关</string>
+    <string name="snake_level_rank_zero">未过关</string>
+    <string name="snake_level_clear_title">第 %1$d 关完成！</string>
+    <string name="snake_level_clear_final">全部通关！</string>
+    <string name="snake_level_clear_body">吃到 %1$d / %2$d 个点心</string>
+    <string name="snake_level_next">下一关：第 %1$d 关 · 目标 %2$d 个点心</string>
+    <string name="snake_level_final_body">你走完了整座花园！</string>
+    <string name="snake_level_auto">即将继续…</string>
+    <string name="snake_level_path">共 8 关</string>
+    <string name="snake_level_best_final">通关</string>
+    <string name="snake_result_level">通过关卡</string>
+    <string name="snake_result_level_value">%1$d / %2$d</string>
+    <string name="snake_result_max_length">最长长度</string>
+    <string name="snake_result_final_tag">全部通关</string>
+    <string name="snake_rank_level_header">关卡</string>
+    <string name="snake_level_clear_accessibility">第 %1$d 关完成，吃到 %2$d / %3$d 个点心，即将继续</string>
+    <string name="snake_level_clear_accessibility_final">全部通关，吃到 %1$d / %2$d 个点心，即将结算</string>
+    <string name="snake_accessibility">贪吃蛇乐园，第 %1$d 关，吃到 %2$d / %3$d 个点心，得分 %4$d，长度 %5$d，连吃 %6$d，复活星 %7$d，速度 %8$d</string>
     <string name="snake_title_accessibility">贪吃蛇乐园，%1$s，按确定 / A 开始</string>
     <string name="snake_question_accessibility">复活小问答，%1$s，当前选项 %2$s</string>
-    <string name="snake_result_accessibility">本局结算，得分 %1$d，长度 %2$d，%3$s，当前选择 %4$s</string>
+    <string name="snake_result_accessibility">本局结算，通过 %1$d / %2$d 关，得分 %3$d，%4$s，当前选择 %5$s</string>
     <string name="snake_clear_accessibility">清空贪吃蛇乐园排行榜确认，当前选择 %1$s</string>
 
 </resources>

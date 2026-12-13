@@ -15,7 +15,8 @@ public final class SnakeBoardCheck {
 
     private static final class Events implements SnakeBoard.Listener {
         int eats, deaths, questions, answers, revives, predators, levels, games;
-        boolean lastCorrect;
+        int levelStarts, levelClears;
+        boolean lastFinal, lastCorrect;
         int lastPoints, lastCombo, lastAnswer, lastChosen;
         SnakeBoard.FoodKind lastFood;
         SnakeBoard.Cause lastCause;
@@ -37,6 +38,11 @@ public final class SnakeBoardCheck {
         public void onRevive() { revives++; }
         public void onPredator(SnakeBoard.PredatorKind kind) { predators++; }
         public void onSpeedLevel(int level) { levels = level; }
+        public void onLevelStart(int level) { levelStarts++; }
+        public void onLevelClear(int level, boolean finalLevel) {
+            levelClears++;
+            lastFinal = finalLevel;
+        }
         public void onGameOver() { games++; }
     }
 
@@ -65,6 +71,10 @@ public final class SnakeBoardCheck {
         shieldBlocksHeadOnPredator();
         nanSaveIsRejected();
         foodTableMatchesRules();
+        levelClearAdvances();
+        finalLevelClear();
+        levelPredatorSchedule();
+        oldSaveDefaultsToLevelOne();
         if (failures > 0) {
             System.err.println(failures + " check(s) failed, " + passed + " passed");
             System.exit(1);
@@ -78,13 +88,21 @@ public final class SnakeBoardCheck {
         board.start(false);
         check("start length is four", board.length() == 4);
         check("start has three foods", aliveFoods(board) == 3);
-        check("start has three revive stars", board.revivesLeft() == 3);
+        check("start has five revive stars", board.revivesLeft() == 5);
+        check("start is level one with a four-food target",
+                board.level() == 1 && board.levelTarget() == 4 && board.levelFoods() == 0);
+        check("start max length is four", board.maxLength() == 4);
         check("start speed is level one", board.speedLevel() == 1);
         check("start mode is playing", board.mode() == SnakeBoard.Mode.PLAYING);
         check("start heading right", board.direction() == MazeBoard.Direction.RIGHT);
         check("start score is zero", board.score() == 0);
         check("start foods stay in bounds and off the snake",
                 foodsValid(board) && nonButterflyFoodsOffSnake(board));
+        boolean staticOnly = true;
+        for (int i = 0; i < board.foodCount(); i++) {
+            if (board.food(i).kind != null && board.food(i).kind.moving) staticOnly = false;
+        }
+        check("level one starts with static foods only", staticOnly);
     }
 
     private static void movesOneCellPerStep() {
@@ -282,9 +300,11 @@ public final class SnakeBoardCheck {
         select(board, correct);
         board.submitAnswer();
         check("correct answer enters revive", board.mode() == SnakeBoard.Mode.REVIVING);
-        check("correct answer consumes one star", board.revivesLeft() == 2);
+        check("correct answer consumes one star", board.revivesLeft() == 4);
         check("correct answer grants a shield", board.invincible() >= 2.9f);
-        check("revive puts the snake back in bounds", snakeInBounds(board));
+        check("revive puts the snake back at four in bounds",
+                board.length() == 4 && snakeInBounds(board));
+        check("revive keeps the current level", board.level() == 1 && board.clearedLevels() == 0);
         advance(board, 1f);
         check("snake resumes after the revive animation",
                 board.mode() == SnakeBoard.Mode.PLAYING && events.revives == 1);
@@ -312,7 +332,7 @@ public final class SnakeBoardCheck {
             Events events = new Events();
             SnakeBoard board = new SnakeBoard(events, new Random(13 + (challenge ? 1 : 0)));
             board.start(challenge);
-            int revives = challenge ? 2 : 3;
+            int revives = challenge ? 3 : 5;
             for (int i = 0; i < revives; i++) {
                 crashIntoWall(board);
                 advance(board, 1.2f);
@@ -332,9 +352,9 @@ public final class SnakeBoardCheck {
         }
     }
 
-    private static void encodeRestoreRoundTrip() {
+    private static void encodeRestoreRoundTrip() throws Exception {
         boolean ok = true;
-        for (int stage = 0; stage < 3; stage++) {
+        for (int stage = 0; stage < 4; stage++) {
             SnakeBoard board = new SnakeBoard(new Events(), new Random(20 + stage));
             board.start(stage == 1);
             if (stage == 0) {
@@ -342,12 +362,19 @@ public final class SnakeBoardCheck {
             } else if (stage == 1) {
                 crashIntoWall(board);
                 advance(board, 1.2f);
-            } else {
+            } else if (stage == 2) {
                 crashIntoWall(board);
                 advance(board, 1.2f);
                 select(board, correctOption(board));
                 board.submitAnswer();
                 advance(board, 1f);
+            } else {
+                clearFoods(board);
+                for (int i = 0; i < 4; i++) {
+                    placeFood(board, 0, SnakeBoard.FoodKind.CARROT,
+                            board.segmentX(0) + 1, board.segmentY(0));
+                    advance(board, .25f);
+                }
             }
             String encoded = board.encode();
             SnakeBoard restored = new SnakeBoard(new Events(), new Random(99));
@@ -359,10 +386,15 @@ public final class SnakeBoardCheck {
                 ok &= restored.score() == board.score();
                 ok &= restored.length() == board.length();
                 ok &= restored.revivesLeft() == board.revivesLeft();
+                ok &= restored.level() == board.level();
+                ok &= restored.clearedLevels() == board.clearedLevels();
+                ok &= restored.levelFoods() == board.levelFoods();
+                ok &= restored.levelTarget() == board.levelTarget();
+                ok &= restored.maxLength() == board.maxLength();
                 ok &= restored.questionText().equals(board.questionText());
             }
         }
-        check("save states round-trip in play, question and revive", ok);
+        check("save states round-trip in play, question, revive and level clear", ok);
     }
 
     private static void rejectsBadSaves() {
@@ -375,6 +407,13 @@ public final class SnakeBoardCheck {
         check("truncated save is rejected", !board.restore(good.substring(0, good.length() / 2)));
         check("unknown mode is rejected", !board.restore(good.replaceFirst("^v1;\\d+;", "v1;99;")));
         check("missing snake is rejected", !board.restore(good.replaceAll(";[^;]*;[^;]*;[^;]*$", ";")));
+        String[] targetParts = good.split(";", -1);
+        String[] levelParts = targetParts[23].split(",", -1);
+        levelParts[2] = levelParts[3];
+        targetParts[1] = Integer.toString(SnakeBoard.Mode.PLAYING.ordinal());
+        targetParts[23] = String.join(",", levelParts);
+        check("playing at a completed food target is rejected",
+                !board.restore(String.join(";", targetParts)));
     }
 
     private static void foodsNeverOverlapSnake() {
@@ -419,7 +458,7 @@ public final class SnakeBoardCheck {
         java.lang.reflect.Method revive = SnakeBoard.class.getDeclaredMethod("revive");
         revive.setAccessible(true);
         revive.invoke(board);
-        boolean ok = board.length() <= SnakeBoard.COLS - 2 && board.length() >= 4;
+        boolean ok = board.length() == 4;
         for (int i = 0; i < board.length(); i++) {
             if (board.segmentX(i) < 0 || board.segmentX(i) >= SnakeBoard.COLS
                     || board.segmentY(i) < 0 || board.segmentY(i) >= SnakeBoard.ROWS) ok = false;
@@ -452,6 +491,100 @@ public final class SnakeBoardCheck {
         fox.y = board.segmentY(0);
         advance(board, .25f);
         check("without a shield the head-on collision kills", board.mode() == SnakeBoard.Mode.DYING);
+    }
+
+    private static void levelClearAdvances() throws Exception {
+        Events events = new Events();
+        SnakeBoard board = new SnakeBoard(events, new Random(50));
+        board.start(false);
+        clearFoods(board);
+        for (int i = 0; i < 4; i++) {
+            placeFood(board, 0, SnakeBoard.FoodKind.CARROT,
+                    board.segmentX(0) + 1, board.segmentY(0));
+            advance(board, .25f);
+        }
+        check("four level-one foods clear the level",
+                board.mode() == SnakeBoard.Mode.LEVEL_CLEAR && board.level() == 1
+                        && board.clearedLevels() == 1);
+        check("level clear is reported", events.levelClears == 1 && !events.lastFinal);
+        int maxLength = board.maxLength();
+        int scoreBefore = board.score();
+        int foodsBefore = board.foodsEaten();
+        int revivesBefore = board.revivesLeft();
+        float elapsedBefore = board.elapsed();
+        check("max length records level-one growth", maxLength >= 5);
+        advance(board, 2.3f);
+        check("level two starts with a fresh snake and progress",
+                board.mode() == SnakeBoard.Mode.PLAYING && board.level() == 2
+                        && board.clearedLevels() == 1 && board.levelFoods() == 0
+                        && board.levelTarget() == 5 && board.length() == 4);
+        check("level two keeps the longest length", board.maxLength() >= maxLength);
+        check("level two carries score, foods and revives",
+                board.score() == scoreBefore && board.foodsEaten() == foodsBefore
+                        && board.revivesLeft() == revivesBefore
+                        && board.elapsed() >= elapsedBefore);
+        check("level start is reported", events.levelStarts >= 2);
+    }
+
+    private static void finalLevelClear() throws Exception {
+        Events events = new Events();
+        SnakeBoard board = new SnakeBoard(events, new Random(51));
+        board.start(false);
+        clearFoods(board);
+        set(board, "level", 8);
+        set(board, "clearedLevels", 7);
+        set(board, "levelTarget", SnakeBoard.targetForLevel(8));
+        set(board, "levelFoods", 11);
+        placeFood(board, 0, SnakeBoard.FoodKind.CARROT,
+                board.segmentX(0) + 1, board.segmentY(0));
+        advance(board, .25f);
+        check("the twelfth level-eight food clears the final level",
+                board.mode() == SnakeBoard.Mode.LEVEL_CLEAR && board.clearedLevels() == 8);
+        check("final level clear is flagged", events.levelClears == 1 && events.lastFinal);
+        advance(board, 2.3f);
+        check("the final level clear ends the run",
+                board.mode() == SnakeBoard.Mode.OVER && events.games == 1);
+    }
+
+    private static void levelPredatorSchedule() throws Exception {
+        Events events = new Events();
+        SnakeBoard board = new SnakeBoard(events, new Random(52));
+        board.start(false);
+        check("level one has no predators", board.nextPredatorIn() == -1);
+        set(board, "level", 2);
+        set(board, "levelTime", 0f);
+        set(board, "predatorsSpawned", 0);
+        check("level two schedules its first fox at six seconds", board.nextPredatorIn() == 6);
+        set(board, "levelTime", 5.95f);
+        advance(board, .1f);
+        check("level two spawns the fox on schedule",
+                board.predatorsSpawned() >= 1 && events.predators >= 1);
+        Events challengeEvents = new Events();
+        SnakeBoard challenge = new SnakeBoard(challengeEvents, new Random(55));
+        challenge.start(true);
+        set(challenge, "level", 2);
+        set(challenge, "levelTime", 0f);
+        set(challenge, "predatorsSpawned", 0);
+        check("challenge advances the first fox to about 4.5 seconds",
+                challenge.nextPredatorIn() == 5);
+    }
+
+    private static void oldSaveDefaultsToLevelOne() {
+        SnakeBoard board = new SnakeBoard(new Events(), new Random(53));
+        board.start(false);
+        advance(board, .5f);
+        String encoded = board.encode();
+        String old = encoded.substring(0, encoded.lastIndexOf(';'));
+        SnakeBoard restored = new SnakeBoard(new Events(), new Random(54));
+        boolean accepted = restored.restore(old);
+        check("a 23-part 0.10.0 save still loads",
+                accepted && restored.level() == 1 && restored.clearedLevels() == 0
+                        && restored.levelTarget() == 4);
+        String older = old.substring(0, old.lastIndexOf(';'));
+        SnakeBoard restored22 = new SnakeBoard(new Events(), new Random(56));
+        check("a 22-part 0.9.0 save still loads",
+                restored22.restore(older) && restored22.level() == 1
+                        && restored22.levelTarget() == 4);
     }
 
     private static void nanSaveIsRejected() throws Exception {

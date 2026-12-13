@@ -92,6 +92,14 @@ final class SnakeView extends FrameLayout implements SurfaceHolder.Callback {
         renderer.fxSpeedLevel(level);
     }
 
+    void fxLevelStart(int level, int target) {
+        renderer.fxLevelStart(level, target);
+    }
+
+    void fxLevelClear(boolean finalLevel) {
+        renderer.fxLevelClear(finalLevel);
+    }
+
     void fxGameOver() {
         renderer.fxGameOver();
     }

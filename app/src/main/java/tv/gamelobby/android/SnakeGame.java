@@ -113,9 +113,9 @@ final class SnakeGame implements GameSession, SnakeBoard.Listener, SnakeRenderer
     }
 
     private Entry makeEntry() {
-        return new Entry(board.score(), board.length(), Math.max(0, Math.round(board.elapsed())),
-                board.foodsEaten(), board.challenge(), System.currentTimeMillis(),
-                runId == null ? "" : runId);
+        return new Entry(board.score(), board.clearedLevels(), board.maxLength(),
+                Math.max(0, Math.round(board.elapsed())), board.foodsEaten(), board.challenge(),
+                System.currentTimeMillis(), runId == null ? "" : runId);
     }
 
     private void refreshRanking() {
@@ -303,6 +303,7 @@ final class SnakeGame implements GameSession, SnakeBoard.Listener, SnakeRenderer
         sounds.play(SnakeSounds.Cue.START);
         board.start(titleChallenge);
         view.resetEffects();
+        view.fxLevelStart(board.level(), board.levelTarget());
         view.requestFocus();
     }
 
@@ -423,6 +424,15 @@ final class SnakeGame implements GameSession, SnakeBoard.Listener, SnakeRenderer
     @Override public void onSpeedLevel(int level) {
         sounds.play(SnakeSounds.Cue.SPEED);
         view.fxSpeedLevel(level);
+    }
+
+    @Override public void onLevelStart(int level) {
+        view.fxLevelStart(level, board.levelTarget());
+    }
+
+    @Override public void onLevelClear(int level, boolean finalLevel) {
+        sounds.play(SnakeSounds.Cue.START);
+        view.fxLevelClear(finalLevel);
     }
 
     @Override public void onGameOver() {
