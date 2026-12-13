@@ -56,4 +56,16 @@
     <path android:fillColor="#224D3A" android:pathData="M154,106A2,2 0 1 1 154,110A2,2 0 1 1 154,106Z"/>
     <path android:fillColor="#224D3A" android:pathData="M164,106A2,2 0 1 1 164,110A2,2 0 1 1 164,106Z"/>
     <path android:fillColor="#FF9FB2" android:pathData="M158,112A2,2 0 1 1 158,116A2,2 0 1 1 158,112Z"/>
+    <!-- Blueberry shield. -->
+    <path android:fillColor="#4F9BE8" android:fillAlpha="0.16" android:pathData="M348,62A24,24 0 1 1 348,110A24,24 0 1 1 348,62Z"/>
+    <path android:strokeColor="#4F9BE8" android:strokeWidth="4" android:fillColor="#00000000" android:pathData="M348,64A22,22 0 1 1 348,108A22,22 0 1 1 348,64Z"/>
+    <path android:fillColor="#3F5FA8" android:pathData="M340,86A7,7 0 1 1 340,100A7,7 0 1 1 340,86Z"/>
+    <path android:fillColor="#3F5FA8" android:pathData="M355,84A7,7 0 1 1 355,98A7,7 0 1 1 355,84Z"/>
+    <path android:fillColor="#3F5FA8" android:pathData="M348,76A8,8 0 1 1 348,92A8,8 0 1 1 348,76Z"/>
+    <path android:fillColor="#6F97E8" android:pathData="M341,84A4,4 0 1 1 341,92A4,4 0 1 1 341,84Z"/>
+    <path android:fillColor="#6F97E8" android:pathData="M355,82A4,4 0 1 1 355,90A4,4 0 1 1 355,82Z"/>
+    <path android:fillColor="#C9DCFF" android:pathData="M346,79A2,2 0 1 1 346,83A2,2 0 1 1 346,79Z"/>
+    <path android:fillColor="#3F9D6A" android:pathData="M350,76C354,70 362,70 365,73C361,78 355,79 350,76Z"/>
+    <path android:fillColor="#EAF4FF" android:pathData="M359,68L368,71L368,78C368,83 364,86 359,88C354,86 350,83 350,78L350,71Z"/>
+    <path android:fillColor="#4F9BE8" android:pathData="M359,73A3,3 0 1 1 359,79A3,3 0 1 1 359,73Z"/>
 </vector>

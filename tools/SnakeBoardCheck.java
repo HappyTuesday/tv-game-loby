@@ -74,6 +74,8 @@ public final class SnakeBoardCheck {
         levelClearAdvances();
         finalLevelClear();
         levelPredatorSchedule();
+        blueberryGrantsShield();
+        onlyTheHeadIsVulnerable();
         oldSaveDefaultsToLevelOne();
         if (failures > 0) {
             System.err.println(failures + " check(s) failed, " + passed + " passed");
@@ -569,13 +571,80 @@ public final class SnakeBoardCheck {
                 challenge.nextPredatorIn() == 5);
     }
 
+    private static void blueberryGrantsShield() throws Exception {
+        Events events = new Events();
+        SnakeBoard board = new SnakeBoard(events, new Random(57));
+        board.start(false);
+        clearFoods(board);
+        placeFood(board, 0, SnakeBoard.FoodKind.BLUEBERRY,
+                board.segmentX(0) + 1, board.segmentY(0));
+        advance(board, .25f);
+        check("blueberry is eaten and grants a six-second shield",
+                board.mode() == SnakeBoard.Mode.PLAYING && board.foodShield()
+                        && board.invincible() >= SnakeBoard.SHIELD_FOOD_TIME - .1f);
+        SnakeBoard restored = new SnakeBoard(new Events(), new Random(58));
+        boolean accepted = restored.restore(board.encode());
+        check("the food shield survives save and restore",
+                accepted && restored.foodShield()
+                        && restored.invincible() >= SnakeBoard.SHIELD_FOOD_TIME - .1f);
+        boostShieldBlocksPredator(board);
+        set(board, "invincible", .1f);
+        advance(board, .2f);
+        check("the shield expires and clears", board.invincible() == 0f && !board.foodShield());
+    }
+
+    private static void boostShieldBlocksPredator(SnakeBoard board) throws Exception {
+        int headX = board.segmentX(0);
+        int headY = board.segmentY(0);
+        SnakeBoard.Predator[] predators = (SnakeBoard.Predator[]) get(board, "predators");
+        SnakeBoard.Predator fox = new SnakeBoard.Predator();
+        fox.kind = SnakeBoard.PredatorKind.FOX;
+        fox.dir = MazeBoard.Direction.LEFT;
+        fox.timer = 999f;
+        fox.x = headX + 1;
+        fox.y = headY;
+        predators[0] = fox;
+        advance(board, .25f);
+        check("the blueberry shield blocks a predator", board.mode() == SnakeBoard.Mode.PLAYING);
+    }
+
+    private static void onlyTheHeadIsVulnerable() throws Exception {
+        Events events = new Events();
+        SnakeBoard board = new SnakeBoard(events, new Random(59));
+        board.start(false);
+        clearFoods(board);
+        set(board, "invincible", 0f);
+        SnakeBoard.Predator[] predators = (SnakeBoard.Predator[]) get(board, "predators");
+        SnakeBoard.Predator fox = new SnakeBoard.Predator();
+        fox.kind = SnakeBoard.PredatorKind.FOX;
+        fox.dir = MazeBoard.Direction.LEFT;
+        fox.timer = 999f;
+        fox.x = board.segmentX(2);
+        fox.y = board.segmentY(2);
+        predators[0] = fox;
+        advance(board, .25f);
+        check("a predator on the body does not eat the snake",
+                board.mode() == SnakeBoard.Mode.PLAYING);
+        fox.x = board.segmentX(0) + board.direction().dx;
+        fox.y = board.segmentY(0) + board.direction().dy;
+        advance(board, .25f);
+        check("a predator on the next head cell eats the snake",
+                board.mode() == SnakeBoard.Mode.DYING);
+    }
+
     private static void oldSaveDefaultsToLevelOne() {
         SnakeBoard board = new SnakeBoard(new Events(), new Random(53));
         board.start(false);
         advance(board, .5f);
         String encoded = board.encode();
-        String old = encoded.substring(0, encoded.lastIndexOf(';'));
-        SnakeBoard restored = new SnakeBoard(new Events(), new Random(54));
+        String prev = encoded.substring(0, encoded.lastIndexOf(';'));
+        SnakeBoard restoredPrev = new SnakeBoard(new Events(), new Random(54));
+        boolean acceptedPrev = restoredPrev.restore(prev);
+        check("a 24-part 0.11.0 save still loads",
+                acceptedPrev && restoredPrev.level() == 1
+                        && restoredPrev.clearedLevels() == 0 && !restoredPrev.foodShield());
+        String old = prev.substring(0, prev.lastIndexOf(';'));
+        SnakeBoard restored = new SnakeBoard(new Events(), new Random(55));
         boolean accepted = restored.restore(old);
         check("a 23-part 0.10.0 save still loads",
                 accepted && restored.level() == 1 && restored.clearedLevels() == 0
@@ -622,8 +691,12 @@ public final class SnakeBoardCheck {
                 && SnakeBoard.FoodKind.RABBIT.points == 35
                 && SnakeBoard.FoodKind.RABBIT.growth == 2
                 && SnakeBoard.FoodKind.BUTTERFLY.points == 60
-                && SnakeBoard.FoodKind.BUTTERFLY.growth == 1;
-        check("the six food values match the rules", ok);
+                && SnakeBoard.FoodKind.BUTTERFLY.growth == 1
+                && SnakeBoard.FoodKind.BLUEBERRY.points == 25
+                && SnakeBoard.FoodKind.BLUEBERRY.growth == 1
+                && SnakeBoard.FoodKind.BLUEBERRY.grantsShield()
+                && !SnakeBoard.FoodKind.CARROT.grantsShield();
+        check("the seven food values match the rules", ok);
     }
 
     private static void butterflyMayCrossTheBodyOnRestore() throws Exception {

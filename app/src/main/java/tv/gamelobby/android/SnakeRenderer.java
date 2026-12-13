@@ -43,6 +43,7 @@ final class SnakeRenderer {
     private static final int CREAM = 0xfffff8e7;
     private static final int CREAM_DEEP = 0xffffefc9;
     private static final int GOLD = 0xffffc94d;
+    private static final int SHIELD_BLUE = 0xff4f9be8;
     private static final int GOLD_DEEP = 0xffe8a93c;
     private static final int MINT = 0xff61d6c5;
     private static final int MINT_SOFT = 0xffa9efe0;
@@ -272,9 +273,14 @@ final class SnakeRenderer {
                     + board.option(board.selectedOption());
             return host.text(R.string.snake_question_accessibility, board.questionText(), option);
         }
-        return host.text(R.string.snake_accessibility, board.level(), board.levelFoods(),
+        String base = host.text(R.string.snake_accessibility, board.level(), board.levelFoods(),
                 board.levelTarget(), board.score(), board.length(), board.combo(),
                 board.revivesLeft(), board.speedLevel());
+        if (board.invincible() > 0) {
+            base += "，" + host.text(R.string.snake_shield_status,
+                    Math.max(1, (int) Math.ceil(board.invincible())));
+        }
+        return base;
     }
 
     // --- effects -----------------------------------------------------------
@@ -294,6 +300,11 @@ final class SnakeRenderer {
         headPulse = Math.min(1.2f, headPulse + .9f);
         flash = Math.max(flash, .12f);
         flashColor = color;
+        if (kind.grantsShield()) {
+            callout = new Callout(host.text(R.string.snake_shield_callout),
+                    host.text(R.string.snake_shield_callout_sub), SHIELD_BLUE, 1.8f);
+            burst(cx, cy, SHIELD_BLUE, 18, 220f, .9f, 6f, 1);
+        }
     }
 
     void fxDeath() {
@@ -352,6 +363,8 @@ final class SnakeRenderer {
 
     void fxLevelClear(boolean finalLevel) {
         callout = null;
+        particles.clear();
+        floaters.clear();
         shake = 1f;
         flash = .4f;
         flashColor = finalLevel ? 0xfffff1b8 : 0xff7fd6a0;
@@ -485,6 +498,7 @@ final class SnakeRenderer {
         drawFloatingFood(canvas, SnakeBoard.FoodKind.RABBIT, 300, 612, 1.1f);
         drawFloatingFood(canvas, SnakeBoard.FoodKind.BUTTERFLY, 1630, 606, 1.05f);
         drawFloatingFood(canvas, SnakeBoard.FoodKind.CUPCAKE, 180, 520, 1f);
+        drawFloatingFood(canvas, SnakeBoard.FoodKind.BLUEBERRY, 1640, 870, 1.05f);
     }
 
     private void drawFloatingFood(Canvas canvas, SnakeBoard.FoodKind kind, float x, float y,
@@ -606,8 +620,15 @@ final class SnakeRenderer {
             left = host.text(R.string.snake_no_animals);
         }
         textLeft(canvas, left, 224, 1070, 14, 0xff6b4a28, bold);
+        float right = 1696;
+        if (board.invincible() > 0) {
+            int seconds = Math.max(1, (int) Math.ceil(board.invincible()));
+            textRight(canvas, host.text(R.string.snake_shield_status, seconds), right, 1070, 14,
+                    board.foodShield() ? 0xff2f5f9e : 0xff8a5a00, bold);
+            right -= 130;
+        }
         if (board.boost()) {
-            textRight(canvas, host.text(R.string.snake_boost_on), 1696, 1070, 14, 0xffa04a12, bold);
+            textRight(canvas, host.text(R.string.snake_boost_on), right, 1070, 14, 0xffa04a12, bold);
         }
     }
 
@@ -706,7 +727,8 @@ final class SnakeRenderer {
         float alpha = 1f;
         if (board.invincible() > 0) {
             alpha = .58f + .42f * (float) Math.abs(Math.sin(clock * 13f));
-            drawShield(canvas, headX[0], headY[0], CELL * .86f, alpha);
+            drawShield(canvas, headX[0], headY[0], CELL * .86f, alpha,
+                    board.foodShield() ? SHIELD_BLUE : GOLD);
         }
         drawCuteHead(canvas, headX[0], headY[0], CELL * .45f, angle, alpha,
                 clock % 4.6f > 4.36f);
@@ -721,20 +743,21 @@ final class SnakeRenderer {
         }
     }
 
-    private void drawShield(Canvas canvas, float cx, float cy, float radius, float alpha) {
+    private void drawShield(Canvas canvas, float cx, float cy, float radius, float alpha,
+            int color) {
         paint.setShader(null);
         paint.setStyle(Paint.Style.FILL);
-        paint.setColor(withAlpha(0x66fff1b8, alpha * .35f));
+        paint.setColor(withAlpha(color, alpha * .22f));
         canvas.drawCircle(cx, cy, radius, paint);
         stroke.setShader(null);
         stroke.setStyle(Paint.Style.STROKE);
         stroke.setStrokeWidth(4);
-        stroke.setColor(withAlpha(0xffffd463, alpha * .9f));
+        stroke.setColor(withAlpha(color, alpha * .9f));
         canvas.drawCircle(cx, cy, radius, stroke);
         for (int i = 0; i < 4; i++) {
             float a = clock * 2.6f + i * (float) Math.PI / 2f;
             star(canvas, cx + (float) Math.cos(a) * radius, cy + (float) Math.sin(a) * radius,
-                    5, withAlpha(0xfffff1b8, alpha), true);
+                    5, withAlpha(color == SHIELD_BLUE ? 0xffe8f4ff : 0xfffff1b8, alpha), true);
         }
     }
 
@@ -1008,6 +1031,9 @@ final class SnakeRenderer {
             case BUTTERFLY:
                 drawButterfly(canvas, cx, cy, s, alpha, title);
                 break;
+            case BLUEBERRY:
+                drawBlueberry(canvas, cx, cy, s, alpha);
+                break;
             default:
                 break;
         }
@@ -1101,6 +1127,48 @@ final class SnakeRenderer {
         paint.setColor(withAlpha(0xff224d3a, alpha));
         canvas.drawCircle(cx - s * .1f, cy + s * .12f, s * .035f, paint);
         canvas.drawCircle(cx + s * .1f, cy + s * .12f, s * .035f, paint);
+    }
+
+    private void drawBlueberry(Canvas canvas, float cx, float cy, float s, float alpha) {
+        paint.setShader(null);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(withAlpha(0xff3f5fa8, alpha));
+        canvas.drawCircle(cx - s * .22f, cy + s * .06f, s * .26f, paint);
+        canvas.drawCircle(cx + s * .2f, cy + s * .04f, s * .24f, paint);
+        canvas.drawCircle(cx, cy - s * .1f, s * .28f, paint);
+        paint.setColor(withAlpha(0xff6f97e8, alpha));
+        canvas.drawCircle(cx - s * .25f, cy - s * .02f, s * .18f, paint);
+        canvas.drawCircle(cx + s * .16f, cy - s * .04f, s * .16f, paint);
+        canvas.drawCircle(cx - s * .02f, cy - s * .18f, s * .19f, paint);
+        paint.setColor(withAlpha(0xffc9dcff, alpha));
+        canvas.drawCircle(cx - s * .16f, cy - s * .16f, s * .06f, paint);
+        canvas.drawCircle(cx + s * .1f, cy - s * .12f, s * .05f, paint);
+        paint.setColor(withAlpha(0xff3f9d6a, alpha));
+        canvas.save();
+        canvas.translate(cx + s * .02f, cy - s * .34f);
+        canvas.rotate(-18);
+        canvas.drawOval(oval(-s * .2f, -s * .08f, s * .2f, s * .08f), paint);
+        canvas.restore();
+        // Small shield badge marks this as the protective food.
+        int shield = withAlpha(SHIELD_BLUE, alpha);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(withAlpha(0xffeaf4ff, alpha));
+        path.reset();
+        path.moveTo(cx + s * .38f, cy - s * .34f);
+        path.lineTo(cx + s * .52f, cy - s * .28f);
+        path.lineTo(cx + s * .5f, cy - s * .1f);
+        path.quadTo(cx + s * .38f, cy + s * .02f, cx + s * .26f, cy - s * .1f);
+        path.lineTo(cx + s * .24f, cy - s * .28f);
+        path.close();
+        canvas.drawPath(path, paint);
+        stroke.setShader(null);
+        stroke.setStyle(Paint.Style.STROKE);
+        stroke.setStrokeWidth(2.5f);
+        stroke.setColor(shield);
+        canvas.drawPath(path, stroke);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(shield);
+        canvas.drawCircle(cx + s * .38f, cy - s * .22f, s * .055f, paint);
     }
 
     private void drawCupcake(Canvas canvas, float cx, float cy, float s, float alpha) {
@@ -1958,6 +2026,8 @@ final class SnakeRenderer {
                 return 0xfffff1d8;
             case BUTTERFLY:
                 return 0xff8ecbff;
+            case BLUEBERRY:
+                return 0xff5b7fd4;
             case CARROT:
             default:
                 return 0xfff28c3c;

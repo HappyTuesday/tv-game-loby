@@ -20,7 +20,8 @@ final class SnakeSounds {
         PREDATOR(R.raw.snake_predator, .38f),
         START(R.raw.snake_start, .46f),
         SPEED(R.raw.snake_speed, .34f),
-        GAME_OVER(R.raw.snake_game_over, .48f);
+        GAME_OVER(R.raw.snake_game_over, .48f),
+        SHIELD(R.raw.snake_revive, .55f);
 
         final int resource;
         final float gain;
@@ -111,6 +112,9 @@ final class SnakeSounds {
                 break;
             case BUTTERFLY:
                 play(Cue.EAT_BUTTERFLY);
+                break;
+            case BLUEBERRY:
+                play(Cue.SHIELD);
                 break;
             case APPLE:
             case CARROT:

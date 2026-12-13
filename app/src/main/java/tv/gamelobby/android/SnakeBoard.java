@@ -22,7 +22,8 @@ final class SnakeBoard {
         STRAWBERRY(20, 2, false),
         CUPCAKE(50, 2, false),
         RABBIT(35, 2, true),
-        BUTTERFLY(60, 1, true);
+        BUTTERFLY(60, 1, true),
+        BLUEBERRY(25, 1, false);
 
         final int points;
         final int growth;
@@ -32,6 +33,10 @@ final class SnakeBoard {
             this.points = points;
             this.growth = growth;
             this.moving = moving;
+        }
+
+        boolean grantsShield() {
+            return this == BLUEBERRY;
         }
     }
 
@@ -84,6 +89,7 @@ final class SnakeBoard {
     private static final float REVIVE_TIME = .9f;
     private static final float ANSWER_TIME = 1.8f;
     private static final float SHIELD_TIME = 3f;
+    static final float SHIELD_FOOD_TIME = 6f;
     private static final float LEVEL_CLEAR_TIME = 2.2f;
     private static final float LEVEL_START_SHIELD = 2.5f;
     static final int MAX_LEVEL = 8;
@@ -98,8 +104,8 @@ final class SnakeBoard {
             {3f, 7f, 11f, 16f, 21f, 27f},
             {3f, 6f, 9f, 13f, 17f, 22f}
     };
-    private static final int[] WEIGHTS_EARLY = {40, 22, 24, 0, 0, 0};
-    private static final int[] WEIGHTS_LATE = {30, 16, 20, 7, 17, 10};
+    private static final int[] WEIGHTS_EARLY = {40, 22, 24, 0, 0, 0, 0};
+    private static final int[] WEIGHTS_LATE = {26, 14, 18, 7, 16, 10, 9};
 
     private final Random random;
     private final Listener listener;
@@ -130,6 +136,7 @@ final class SnakeBoard {
     private int levelTarget = LEVEL_TARGETS[0];
     private float levelTime;
     private int maxLength = 4;
+    private boolean foodShield;
     private Cause lastCause = Cause.WALL;
     private int lastSpeedLevel = 1;
     private boolean boostHeld;
@@ -191,6 +198,7 @@ final class SnakeBoard {
         levelTarget = LEVEL_TARGETS[0];
         levelTime = 0;
         maxLength = 4;
+        foodShield = false;
         questionA = 1;
         questionB = 1;
         questionSubtract = false;
@@ -238,6 +246,7 @@ final class SnakeBoard {
         pendingCount = 0;
         pending[0] = pending[1] = null;
         invincible = LEVEL_START_SHIELD;
+        foodShield = false;
         predatorsSpawned = 0;
         for (int i = 0; i < predators.length; i++) {
             predators[i] = null;
@@ -311,7 +320,10 @@ final class SnakeBoard {
     private void updatePlaying(float dt) {
         elapsed += dt;
         levelTime += dt;
-        if (invincible > 0) invincible = Math.max(0, invincible - dt);
+        if (invincible > 0) {
+            invincible = Math.max(0, invincible - dt);
+            if (invincible <= 0) foodShield = false;
+        }
         if (comboTimer > 0) {
             comboTimer -= dt;
             if (comboTimer <= 0) {
@@ -416,6 +428,10 @@ final class SnakeBoard {
         foodsEaten++;
         levelFoods++;
         maxLength = Math.max(maxLength, length);
+        if (food.kind.grantsShield()) {
+            invincible = Math.max(invincible, SHIELD_FOOD_TIME);
+            foodShield = true;
+        }
         food.alive = false;
         food.respawn = SPAWN_DELAY;
         listener.onEat(food.kind, points, combo, length);
@@ -698,11 +714,10 @@ final class SnakeBoard {
         if (invincible > 0) return;
         for (Predator predator : predators) {
             if (predator == null) continue;
-            for (int i = 0; i < length; i++) {
-                if (bodyX[i] == predator.x && bodyY[i] == predator.y) {
-                    die(causeFor(predator.kind));
-                    return;
-                }
+            // Only the head is vulnerable; the body may pass under animals.
+            if (bodyX[0] == predator.x && bodyY[0] == predator.y) {
+                die(causeFor(predator.kind));
+                return;
             }
         }
     }
@@ -784,6 +799,7 @@ final class SnakeBoard {
         int newLength = 4;
         findSpawn(newLength);
         invincible = SHIELD_TIME;
+        foodShield = false;
         moveTimer = 0;
         lastSpeedLevel = speedLevel();
         listener.onRevive();
@@ -942,6 +958,7 @@ final class SnakeBoard {
     int levelFoods() { return levelFoods; }
     int levelTarget() { return levelTarget; }
     int maxLength() { return maxLength; }
+    boolean foodShield() { return foodShield; }
     MazeBoard.Direction direction() { return dir; }
     float stepProgress() {
         if (mode != Mode.PLAYING) return 0f;
@@ -1046,7 +1063,8 @@ final class SnakeBoard {
                 .append(answerCorrect ? 1 : 0).append(';').append(pendingGrowth).append(';')
                 .append(level).append(',').append(clearedLevels).append(',')
                 .append(levelFoods).append(',').append(levelTarget).append(',')
-                .append(trim(levelTime)).append(',').append(maxLength);
+                .append(trim(levelTime)).append(',').append(maxLength).append(';')
+                .append(foodShield ? 1 : 0);
         return out.toString();
     }
 
@@ -1054,7 +1072,7 @@ final class SnakeBoard {
     boolean restore(String encoded) {
         if (encoded == null) return false;
         String[] parts = encoded.split(";", -1);
-        if (parts.length < 22 || parts.length > 24 || !"v1".equals(parts[0])) return false;
+        if (parts.length < 22 || parts.length > 25 || !"v1".equals(parts[0])) return false;
         try {
             Mode nextMode = Mode.values()[Integer.parseInt(parts[1])];
             boolean nextChallenge = Integer.parseInt(parts[2]) != 0;
@@ -1078,7 +1096,7 @@ final class SnakeBoard {
                     || nextEaten < 0 || nextCombo < 1 || nextCombo > 5
                     || nextComboTimer < 0 || nextComboTimer > COMBO_WINDOW + 1
                     || nextRevives < 0 || nextRevives > (nextChallenge ? 3 : 5)
-                    || nextInvincible < 0 || nextInvincible > SHIELD_TIME + 1
+                    || nextInvincible < 0 || nextInvincible > SHIELD_FOOD_TIME + 1
                     || nextLength < 4 || nextLength > MAX_LENGTH
                     || nextMoveTimer < 0 || nextMoveTimer > 2
                     || nextSpawned < 0 || nextSpawned > MAX_PREDATORS
@@ -1193,7 +1211,13 @@ final class SnakeBoard {
             int nextLevelTarget = targetForLevel(1);
             float nextLevelTime = 0;
             int nextMaxLength = nextLength;
-            if (parts.length == 24) {
+            boolean nextFoodShield = false;
+            if (parts.length == 25) {
+                int shieldFlag = Integer.parseInt(parts[24]);
+                if (shieldFlag != 0 && shieldFlag != 1) return false;
+                nextFoodShield = shieldFlag != 0;
+            }
+            if (parts.length >= 24) {
                 String[] levelParts = parts[23].split(",", -1);
                 if (levelParts.length != 6) return false;
                 nextLevel = Integer.parseInt(levelParts[0]);
@@ -1211,6 +1235,7 @@ final class SnakeBoard {
                         || nextMaxLength < nextLength || nextMaxLength > MAX_LENGTH) return false;
                 if (nextMode == Mode.LEVEL_CLEAR && nextCleared != nextLevel) return false;
                 if (nextMode == Mode.PLAYING && nextLevelFoods >= nextLevelTarget) return false;
+                if (nextFoodShield && nextInvincible <= 0) return false;
             }
             int nextSelected = Integer.parseInt(question[8]);
             boolean nextAnswered = Integer.parseInt(question[9]) != 0;
@@ -1242,6 +1267,7 @@ final class SnakeBoard {
             levelTarget = nextLevelTarget;
             levelTime = nextLevelTime;
             maxLength = Math.max(nextLength, nextMaxLength);
+            foodShield = nextFoodShield;
             revivesUsed = nextRevives;
             invincible = nextInvincible;
             length = nextLength;

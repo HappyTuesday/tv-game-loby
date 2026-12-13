@@ -283,7 +283,7 @@
     <string name="puzzle_cleared_scores_empty">本机拼图榜单已清空。</string>
 
     <string name="snake_title">贪吃蛇乐园</string>
-    <string name="snake_description">带小蛇闯过 8 关，躲开狐狸和刺猬；答对数学题就能复活。</string>
+    <string name="snake_description">带小蛇闯过 8 关，吃蓝莓获得护盾，躲开狐狸和刺猬；答对数学题就能复活。</string>
     <string name="snake_english">SNAKE GARDEN</string>
     <string name="snake_subtitle">陪小蛇闯过 8 关，答对数学题还能复活</string>
     <string name="snake_best">本机最高</string>
@@ -363,6 +363,9 @@
     <string name="snake_level_best_value">第 %1$d 关</string>
     <string name="snake_level_zero">尚未过关</string>
     <string name="snake_level_rank_zero">未过关</string>
+    <string name="snake_shield_callout">蓝莓护盾！</string>
+    <string name="snake_shield_callout_sub">6 秒内动物咬不到你</string>
+    <string name="snake_shield_status">护盾 %1$d 秒</string>
     <string name="snake_level_clear_title">第 %1$d 关完成！</string>
     <string name="snake_level_clear_final">全部通关！</string>
     <string name="snake_level_clear_body">吃到 %1$d / %2$d 个点心</string>

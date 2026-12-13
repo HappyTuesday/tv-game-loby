@@ -140,7 +140,7 @@ rm -rf /tmp/snake-check
 | `star-fighter` | 星海战机 | 纵版射击，波次、首领、护盾和炸弹 | [star-fighter.md](docs/games/star-fighter.md) |
 | `tetris-neon` | 新霓虹俄罗斯方块 | 10 × 20 标准方块，标准 / 疾风模式 | [tetris-neon.md](docs/games/tetris-neon.md) |
 | `puzzle-park` | 拼图乐园 | 两个场景 14 关，交换式拼图，四档难度 | [puzzle-park.md](docs/games/puzzle-park.md) |
-| `snake-garden` | 贪吃蛇乐园 | 8 关逐关吃点心，躲开动物，数学题复活 | [snake-garden.md](docs/games/snake-garden.md) |
+| `snake-garden` | 贪吃蛇乐园 | 8 关逐关吃点心，蓝莓护盾，动物只咬蛇头，数学题复活 | [snake-garden.md](docs/games/snake-garden.md) |
 
 ## 变更纪律
 
