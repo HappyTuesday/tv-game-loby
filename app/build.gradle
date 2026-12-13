@@ -2,6 +2,13 @@ plugins {
     id 'com.android.application' version '8.12.0'
 }
 
+// CI supplies the fixed signing key through environment variables.
+def signingKeystoreFile = System.getenv('KEYSTORE_FILE')
+def signingKeystorePassword = System.getenv('KEYSTORE_PASSWORD')
+def signingKeyAlias = System.getenv('KEY_ALIAS')
+def signingKeyPassword = System.getenv('KEY_PASSWORD')
+def hasKeystore = signingKeystoreFile && signingKeystorePassword && signingKeyAlias && signingKeyPassword
+
 android {
     namespace 'tv.gamelobby.android'
     compileSdk 35
@@ -18,12 +25,28 @@ android {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
+
+    signingConfigs {
+        if (hasKeystore) {
+            release {
+                storeFile file(signingKeystoreFile)
+                storePassword signingKeystorePassword
+                keyAlias signingKeyAlias
+                keyPassword signingKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (hasKeystore) signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
 }
 
 android.applicationVariants.configureEach { variant ->
-    if (variant.buildType.name == 'debug') {
-        variant.outputs.configureEach {
-            outputFileName = "game-lobby-${variant.versionName}.apk"
-        }
+    variant.outputs.configureEach {
+        outputFileName = "game-lobby-${variant.versionName}.apk"
     }
 }
