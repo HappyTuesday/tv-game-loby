@@ -2,6 +2,10 @@
     <string name="app_name">游戏大厅</string>
     <string name="lobby_help">方向键选择　·　确定键打开　·　返回键返回</string>
     <string name="all_games">所有游戏</string>
+    <string name="lobby_tagline">用遥控器选游戏，按确定键开玩</string>
+    <string name="lobby_game_count">共 %1$d 款游戏</string>
+    <string name="lobby_scroll_hint">向下查看</string>
+    <string name="lobby_game_card_description">打开%1$s。%2$s</string>
     <string name="play_game">开始游戏</string>
     <string name="play_game_description">开始游戏，%1$s</string>
     <string name="device_tools">遥控器与设备</string>

@@ -17,6 +17,7 @@ public final class MainActivity extends Activity implements LobbyView.Listener {
 
     private final RemoteDiagnostics diagnostics = new RemoteDiagnostics();
     private TvUi ui;
+    private GameUsage usage;
     private FrameLayout content;
     private TextView eventText;
     private GamepadDiagnostics gamepads;
@@ -35,11 +36,13 @@ public final class MainActivity extends Activity implements LobbyView.Listener {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         ui = new TvUi(this);
+        usage = new GameUsage(this);
         content = new FrameLayout(this);
         content.setBackgroundColor(TvUi.BACKGROUND);
         setContentView(content);
 
-        selected = GameCatalog.select(state == null ? null : state.getString("selected"));
+        String savedId = state == null ? null : state.getString("selected");
+        selected = savedId == null ? null : GameCatalog.select(savedId);
         if (state == null) {
             showLobby();
             return;
@@ -49,6 +52,9 @@ public final class MainActivity extends Activity implements LobbyView.Listener {
         switch (savedScreen) {
             case GAME:
             case PAUSE:
+                if (selected == null) {
+                    selected = GameCatalog.select(null);
+                }
                 game = selected.factory.create(ui, state.getBundle("game"));
                 game.setExitHandler(this::showLobby);
                 if (savedScreen == Screen.GAME) {
@@ -219,6 +225,7 @@ public final class MainActivity extends Activity implements LobbyView.Listener {
     public void play(GameCatalog.Entry entry, LobbyView.Focus origin) {
         selected = entry;
         lobbyFocus = origin;
+        usage.record(entry.id);
         game = entry.factory.create(ui, null);
         game.setExitHandler(this::showLobby);
         showGame();
@@ -230,7 +237,7 @@ public final class MainActivity extends Activity implements LobbyView.Listener {
             game.dispose();
             game = null;
         }
-        lobby = new LobbyView(ui, selected, this);
+        lobby = new LobbyView(ui, selected, usage, this);
         show(Screen.LOBBY, lobby.view());
         lobby.requestFocus(lobbyFocus);
     }
