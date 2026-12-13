@@ -6,11 +6,11 @@ import java.util.Locale;
 import java.util.Random;
 
 /**
- * Pure-Java rules for Bear Bike. The board owns the deterministic course,
+ * Pure-Java rules for Bear Racer. The board owns the deterministic course,
  * speed/steering physics, obstacles, honey pickups and the level state machine,
  * so the whole game can be advanced and checked on a plain JVM.
  */
-final class BearBikeBoard {
+final class BearRacerBoard {
     static final int LEVEL_COUNT = 4;
     static final int MAX_HEARTS = 3;
     static final int MAX_COMBO = 8;
@@ -20,8 +20,11 @@ final class BearBikeBoard {
     static final float BOOST_TOP = 225f;
 
     private static final float STEP = 1f / 120f;
-    private static final float OBSTACLE_HALF_WIDTH = .24f;
-    private static final float HONEY_RADIUS = .26f;
+    private static final float OBSTACLE_HALF_WIDTH = .13f;
+    private static final float HONEY_RADIUS = .16f;
+    // The renderer draws the player at 2.2 m in front of the camera. Collision
+    // and pickup checks must use the same visual depth, not the camera plane.
+    private static final float VISUAL_CAR_DEPTH = 2.4f;
 
     private static final float[] GOALS = {1400f, 1600f, 1800f, 2000f};
     private static final float[] PARS = {95f, 110f, 125f, 140f};
@@ -140,7 +143,7 @@ final class BearBikeBoard {
     private int finishEvents;
     private int failEvents;
 
-    BearBikeBoard(Listener listener) {
+    BearRacerBoard(Listener listener) {
         this.listener = listener;
         for (int i = 0; i < LEVEL_COUNT; i++) specs[i] = new LevelSpec(i);
     }
@@ -404,9 +407,9 @@ final class BearBikeBoard {
         }
         for (int i = nextPickup; i < pickups.size(); i++) {
             Pickup pickup = pickups.get(i);
-            if (pickup.z > distance + 1.2f) break;
+            if (pickup.z > distance + VISUAL_CAR_DEPTH) break;
             if (pickup.taken) continue;
-            if (pickup.z < distance - 1.4f) continue;
+            if (pickup.z < distance - 2.5f) continue;
             if (Math.abs(pickup.lane - playerX) > HONEY_RADIUS) continue;
             pickup.taken = true;
             combo = Math.min(MAX_COMBO, combo + 1);
@@ -426,10 +429,10 @@ final class BearBikeBoard {
         if (invulnerable > 0f) return;
         for (int i = nextObstacle; i < obstacles.size(); i++) {
             Obstacle obstacle = obstacles.get(i);
-            if (obstacle.z > distance + 1.2f) break;
+            if (obstacle.z > distance + VISUAL_CAR_DEPTH) break;
             if (obstacle.hit) continue;
             if (obstacle.z < previous - 1.2f) continue;
-            if (obstacle.z > distance + .9f) continue;
+            if (obstacle.z > distance + VISUAL_CAR_DEPTH) continue;
             if (Math.abs(obstacle.lane - playerX) > OBSTACLE_HALF_WIDTH) continue;
             obstacle.hit = true;
             crash(obstacle);

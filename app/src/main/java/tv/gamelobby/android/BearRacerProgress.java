@@ -4,22 +4,22 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-/** Unlock progress and the last selected level for Bear Bike. */
-final class BearBikeProgress {
-    private static final String PREFS = "bear-bike-progress";
+/** Unlock progress and the last selected level for Bear Racer. */
+final class BearRacerProgress {
+    private static final String PREFS = "bear-racer-progress";
     private static final String KEY_UNLOCKED = "unlocked";
     private static final String KEY_LAST = "last_level";
     private static final String KEY_CLEARED = "cleared_mask";
 
     private final SharedPreferences prefs;
 
-    BearBikeProgress(Context context) {
+    BearRacerProgress(Context context) {
         prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
     int unlocked() {
         int value = prefs.getInt(KEY_UNLOCKED, 1);
-        return Math.max(1, Math.min(BearBikeBoard.LEVEL_COUNT, value));
+        return Math.max(1, Math.min(BearRacerBoard.LEVEL_COUNT, value));
     }
 
     boolean isUnlocked(int level) {
@@ -27,7 +27,7 @@ final class BearBikeProgress {
     }
 
     boolean cleared(int level) {
-        if (level < 0 || level >= BearBikeBoard.LEVEL_COUNT) return false;
+        if (level < 0 || level >= BearRacerBoard.LEVEL_COUNT) return false;
         return (prefs.getInt(KEY_CLEARED, 0) & (1 << level)) != 0;
     }
 
@@ -39,7 +39,7 @@ final class BearBikeProgress {
     /** Records the highest completed level and unlocks the following one. */
     @SuppressLint("ApplySharedPref")
     void complete(int level) {
-        int next = Math.min(BearBikeBoard.LEVEL_COUNT, level + 2);
+        int next = Math.min(BearRacerBoard.LEVEL_COUNT, level + 2);
         int current = unlocked();
         int mask = prefs.getInt(KEY_CLEARED, 0) | (1 << Math.max(0, level));
         if (next > current || level > lastLevel() || mask != prefs.getInt(KEY_CLEARED, 0)) {
@@ -56,7 +56,7 @@ final class BearBikeProgress {
     }
 
     boolean allCleared() {
-        int mask = (1 << BearBikeBoard.LEVEL_COUNT) - 1;
+        int mask = (1 << BearRacerBoard.LEVEL_COUNT) - 1;
         return (prefs.getInt(KEY_CLEARED, 0) & mask) == mask;
     }
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic original audio for the "Bear Bike" (小熊骑车) TV game.
+"""Deterministic original audio for the "Bear Racer" (小熊赛车) TV game.
 
 Every effect and every music note is synthesised from scratch with the Python
 standard library; no samples or third-party instruments are used.  The script
@@ -8,12 +8,12 @@ Vorbis music loop to ``app/src/main/res/raw``.
 
 Design intent: a warm, acoustic road-trip soundtrack with a soft felt kick,
 strummed plucks, a round bass, a whistled lead and a gentle shaker.  Effects are
-bright but rolled off so bicycle bells and honey pickups never pierce on small
+bright but rolled off so car horns and honey pickups never pierce on small
 TV speakers.
 
 Run from anywhere:
 
-    python3 tools/generate_bear_bike_audio.py
+    python3 tools/generate_bear_racer_audio.py
 
 Requires Python 3.10+ and ffmpeg with libvorbis.
 """
@@ -183,23 +183,17 @@ def bell_note(freq: float, n: int, sr: int,
 # Effects
 # ---------------------------------------------------------------------------
 
-def make_bell() -> list[float]:
-    """Two bright bicycle-bell dings with a short metallic tail."""
-    n = int(.78 * SR)
+def make_horn() -> list[float]:
+    """Short dual-tone car horn for the race car."""
+    n = int(.46 * SR)
     out = [0.0] * n
-    partials = [(1.0, 1.0, .30), (2.02, .34, .20), (2.76, .16, .14),
-                (5.40, .07, .08)]
-    for start_s, note, gain in ((.015, 96, .90), (.190, 96, 1.0)):
-        start = int(start_s * SR)
-        voice = bell_note(midi_hz(note), n - start, SR, partials,
-                          attack=.0015, pitch_drop=.002)
-        for j, v in enumerate(voice):
-            out[start + j] += gain * .30 * v
-    strike = lowpass(highpass(white_noise(int(.02 * SR), random.Random(11)),
-                              2800.0), 7000.0)
-    for i, v in enumerate(strike):
-        out[i] += .055 * v * math.exp(-i / (.005 * SR))
-    return lowpass(out, 10000.0, .7)
+    for i in range(n):
+        t = i / SR
+        env = min(1.0, t / .012) * min(1.0, max(0.0, (n / SR - t) / .07))
+        v = (math.sin(TAU * 392.0 * t) + .65 * math.sin(TAU * 494.0 * t)
+             + .18 * math.sin(TAU * 784.0 * t))
+        out[i] = .30 * env * v
+    return lowpass(out, 4200.0, .7)
 
 
 def make_move() -> list[float]:
@@ -392,17 +386,17 @@ def make_fail() -> list[float]:
 
 
 EFFECTS = [
-    ("bear_bike_move.wav", make_move, -2.0, .012),
-    ("bear_bike_select.wav", make_select, -2.0, .030),
-    ("bear_bike_bell.wav", make_bell, -2.0, .060),
-    ("bear_bike_honey.wav", make_honey, -2.2, .050),
-    ("bear_bike_combo.wav", make_combo, -2.0, .060),
-    ("bear_bike_checkpoint.wav", make_checkpoint, -2.0, .080),
-    ("bear_bike_crash.wav", make_crash, -2.2, .080),
-    ("bear_bike_boost.wav", make_boost, -2.0, .100),
-    ("bear_bike_tunnel.wav", make_tunnel, -3.0, .120),
-    ("bear_bike_clear.wav", make_clear, -2.0, .140),
-    ("bear_bike_fail.wav", make_fail, -2.4, .150),
+    ("bear_racer_move.wav", make_move, -2.0, .012),
+    ("bear_racer_select.wav", make_select, -2.0, .030),
+    ("bear_racer_horn.wav", make_horn, -2.2, .060),
+    ("bear_racer_honey.wav", make_honey, -2.2, .050),
+    ("bear_racer_combo.wav", make_combo, -2.0, .060),
+    ("bear_racer_checkpoint.wav", make_checkpoint, -2.0, .080),
+    ("bear_racer_crash.wav", make_crash, -2.2, .080),
+    ("bear_racer_boost.wav", make_boost, -2.0, .100),
+    ("bear_racer_tunnel.wav", make_tunnel, -3.0, .120),
+    ("bear_racer_clear.wav", make_clear, -2.0, .140),
+    ("bear_racer_fail.wav", make_fail, -2.4, .150),
 ]
 
 
@@ -755,7 +749,7 @@ def encode_music(samples: array.array) -> None:
         pcm.append(int(round(clamp(v, -1.0, 1.0) * 32767.0)))
     if sys.byteorder == "big":
         pcm.byteswap()
-    target = RAW_DIR / "bear_bike_music.ogg"
+    target = RAW_DIR / "bear_racer_music.ogg"
     fd, tmp_name = tempfile.mkstemp(prefix=".bear_music_", suffix=".ogg",
                                     dir=RAW_DIR)
     try:
@@ -784,14 +778,14 @@ def encode_music(samples: array.array) -> None:
 
 def main() -> int:
     RAW_DIR.mkdir(parents=True, exist_ok=True)
-    print("Synthesising Bear Bike audio (all original synthesis)")
+    print("Synthesising Bear Racer audio (all original synthesis)")
     for name, fn, peak, fade in EFFECTS:
         out, duration, peak_db = finish_effect(name, fn(), peak, fade)
         print(f"  {out:26s} {duration:6.3f}s  {SR} Hz  mono 16-bit  "
               f"peak {peak_db:6.2f} dBFS")
     music, stats = render_music()
     encode_music(music)
-    print(f"  bear_bike_music.ogg        {stats['duration']:6.3f}s  "
+    print(f"  bear_racer_music.ogg        {stats['duration']:6.3f}s  "
           f"{MUSIC_SR} Hz  mono Vorbis  peak {stats['peak_db']:6.2f} dBFS  "
           f"RMS {stats['rms_db']:6.2f} dBFS")
     print(f"  loop {stats['bpm']} BPM, {stats['bars']} bars, "

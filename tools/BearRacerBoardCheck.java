@@ -8,19 +8,19 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Dependency-free JVM checks for the Bear Bike rules. Run with:
- * javac -d /tmp/bear-check app/src/main/java/tv/gamelobby/android/BearBikeBoard.java \
- *   tools/BearBikeBoardCheck.java
- * java -cp /tmp/bear-check tv.gamelobby.android.BearBikeBoardCheck
+ * Dependency-free JVM checks for the Bear Racer rules. Run with:
+ * javac -d /tmp/bear-check app/src/main/java/tv/gamelobby/android/BearRacerBoard.java \
+ *   tools/BearRacerBoardCheck.java
+ * java -cp /tmp/bear-check tv.gamelobby.android.BearRacerBoardCheck
  */
-public final class BearBikeBoardCheck {
+public final class BearRacerBoardCheck {
     private static int passed;
     private static int failures;
 
-    private static final class Events implements BearBikeBoard.Listener {
+    private static final class Events implements BearRacerBoard.Listener {
         int honey, crashes, checkpoints, finishes, fails;
         int lastPoints, lastCombo, lastHearts, lastCheckpoint;
-        BearBikeBoard.Zone lastZone;
+        BearRacerBoard.Zone lastZone;
         boolean lastEntered;
         final List<String> zones = new ArrayList<>();
 
@@ -40,7 +40,7 @@ public final class BearBikeBoardCheck {
             lastCheckpoint = index;
         }
 
-        public void onZone(BearBikeBoard.Zone zone, boolean entered) {
+        public void onZone(BearRacerBoard.Zone zone, boolean entered) {
             lastZone = zone;
             lastEntered = entered;
             zones.add(zone + ":" + entered);
@@ -76,24 +76,24 @@ public final class BearBikeBoardCheck {
             System.err.println(failures + " check(s) failed, " + passed + " passed");
             System.exit(1);
         }
-        System.out.println("All " + passed + " Bear Bike board checks passed");
+        System.out.println("All " + passed + " Bear Racer board checks passed");
     }
 
     private static void startsInDesert() {
         Events events = new Events();
-        BearBikeBoard board = new BearBikeBoard(events);
+        BearRacerBoard board = new BearRacerBoard(events);
         board.start(0);
-        check("start mode is playing", board.mode() == BearBikeBoard.Mode.PLAYING);
+        check("start mode is playing", board.mode() == BearRacerBoard.Mode.PLAYING);
         check("start level is zero", board.level() == 0);
         check("start has three hearts", board.hearts() == 3);
         check("start is at the line", board.distance() == 0f);
         check("desert goal is 1400 m", board.goal() == 1400f);
         check("start score is zero", board.score() == 0);
-        check("start zone is open", board.zone() == BearBikeBoard.Zone.OPEN);
+        check("start zone is open", board.zone() == BearRacerBoard.Zone.OPEN);
     }
 
     private static void acceleratesAndBrakes() throws Exception {
-        BearBikeBoard board = new BearBikeBoard(new Events());
+        BearRacerBoard board = new BearRacerBoard(new Events());
         board.start(0);
         board.setThrottle(1);
         advance(board, 4f);
@@ -110,7 +110,7 @@ public final class BearBikeBoardCheck {
     }
 
     private static void steeringMovesAcrossRoad() {
-        BearBikeBoard board = new BearBikeBoard(new Events());
+        BearRacerBoard board = new BearRacerBoard(new Events());
         board.start(0);
         board.setSteer(1f);
         advance(board, .8f);
@@ -121,27 +121,27 @@ public final class BearBikeBoardCheck {
     }
 
     private static void curvesPushOutward() throws Exception {
-        BearBikeBoard board = new BearBikeBoard(new Events());
+        BearRacerBoard board = new BearRacerBoard(new Events());
         board.start(0);
         set(board, "distance", 260f);
         set(board, "speed", 150f);
         set(board, "playerX", 0f);
-        float curve = BearBikeBoard.curveAt(0, 260f);
+        float curve = BearRacerBoard.curveAt(0, 260f);
         advance(board, .5f);
         check("curve produces outward drift",
                 curve == 0f || board.playerX() * curve < 0f);
     }
 
     private static void beachWindBlowsOutsideTunnel() throws Exception {
-        BearBikeBoard board = new BearBikeBoard(new Events());
+        BearRacerBoard board = new BearRacerBoard(new Events());
         board.start(2);
         set(board, "time", 13.2f);
-        set(board, "zone", BearBikeBoard.Zone.OPEN);
+        set(board, "zone", BearRacerBoard.Zone.OPEN);
         set(board, "distance", 400f);
         advance(board, .5f);
         check("bridge approach wind becomes active", Math.abs(board.wind()) > .2f);
         set(board, "distance", 200f);
-        set(board, "zone", BearBikeBoard.Zone.TUNNEL);
+        set(board, "zone", BearRacerBoard.Zone.TUNNEL);
         set(board, "time", 29.2f);
         set(board, "wind", .92f);
         advance(board, 1.2f);
@@ -149,21 +149,21 @@ public final class BearBikeBoardCheck {
     }
 
     private static void tunnelsAndBridgeHaveKnownRanges() {
-        check("desert has no tunnel", BearBikeBoard.tunnels(0).length == 0);
-        check("beach has no bridge", !BearBikeBoard.hasBridge(1));
-        check("bridge level has a bridge", BearBikeBoard.hasBridge(2));
-        check("bridge level has one approach tunnel", BearBikeBoard.tunnels(2).length == 2);
-        check("bund has tunnels", BearBikeBoard.tunnels(3).length == 4);
-        check("tunnel zone at 200 m", BearBikeBoard.zoneAt(2, 200f)
-                == BearBikeBoard.Zone.TUNNEL);
-        check("bridge zone at 700 m", BearBikeBoard.zoneAt(2, 700f)
-                == BearBikeBoard.Zone.BRIDGE);
-        check("open after bridge", BearBikeBoard.zoneAt(2, 1500f)
-                == BearBikeBoard.Zone.OPEN);
+        check("desert has no tunnel", BearRacerBoard.tunnels(0).length == 0);
+        check("beach has no bridge", !BearRacerBoard.hasBridge(1));
+        check("bridge level has a bridge", BearRacerBoard.hasBridge(2));
+        check("bridge level has one approach tunnel", BearRacerBoard.tunnels(2).length == 2);
+        check("bund has tunnels", BearRacerBoard.tunnels(3).length == 4);
+        check("tunnel zone at 200 m", BearRacerBoard.zoneAt(2, 200f)
+                == BearRacerBoard.Zone.TUNNEL);
+        check("bridge zone at 700 m", BearRacerBoard.zoneAt(2, 700f)
+                == BearRacerBoard.Zone.BRIDGE);
+        check("open after bridge", BearRacerBoard.zoneAt(2, 1500f)
+                == BearRacerBoard.Zone.OPEN);
     }
 
     private static void boostAcceleratesWithoutThrottle() throws Exception {
-        BearBikeBoard board = new BearBikeBoard(new Events());
+        BearRacerBoard board = new BearRacerBoard(new Events());
         board.start(0);
         set(board, "energy", 1f);
         board.setBoost(true);
@@ -173,7 +173,7 @@ public final class BearBikeBoardCheck {
     }
 
     private static void lowFpsStillHitsObstacles() throws Exception {
-        BearBikeBoard board = new BearBikeBoard(new Events());
+        BearRacerBoard board = new BearRacerBoard(new Events());
         board.start(0);
         Object obstacle = firstObstacle(board);
         set(board, "distance", (Float) get(obstacle, "z") - 3f);
@@ -186,7 +186,7 @@ public final class BearBikeBoardCheck {
 
     private static void honeyGivesComboAndEnergy() throws Exception {
         Events events = new Events();
-        BearBikeBoard board = new BearBikeBoard(events);
+        BearRacerBoard board = new BearRacerBoard(events);
         board.start(0);
         List<?> pickups = (List<?>) get(board, "pickups");
         Object first = pickups.get(0);
@@ -205,7 +205,7 @@ public final class BearBikeBoardCheck {
 
     private static void obstacleCostsAHeart() throws Exception {
         Events events = new Events();
-        BearBikeBoard board = new BearBikeBoard(events);
+        BearRacerBoard board = new BearRacerBoard(events);
         board.start(0);
         Object obstacle = firstObstacle(board);
         set(board, "distance", (Float) get(obstacle, "z") - 4f);
@@ -216,34 +216,34 @@ public final class BearBikeBoardCheck {
         check("obstacle removes one heart", board.hearts() == 2);
         check("crash listener fired", events.crashes == 1 && events.lastHearts == 2);
         check("crash slows the bike", board.speed() < 70f);
-        check("crash enters crash mode", board.mode() == BearBikeBoard.Mode.CRASH);
+        check("crash enters crash mode", board.mode() == BearRacerBoard.Mode.CRASH);
         advance(board, 1.2f);
-        check("crash recovers with hearts left", board.mode() == BearBikeBoard.Mode.PLAYING);
+        check("crash recovers with hearts left", board.mode() == BearRacerBoard.Mode.PLAYING);
     }
 
     private static void threeCrashesFailTheLevel() throws Exception {
         Events events = new Events();
-        BearBikeBoard board = new BearBikeBoard(events);
+        BearRacerBoard board = new BearRacerBoard(events);
         board.start(0);
-        Method crash = BearBikeBoard.class.getDeclaredMethod("crash",
-                Class.forName("tv.gamelobby.android.BearBikeBoard$Obstacle"));
+        Method crash = BearRacerBoard.class.getDeclaredMethod("crash",
+                Class.forName("tv.gamelobby.android.BearRacerBoard$Obstacle"));
         crash.setAccessible(true);
         for (int i = 0; i < 3; i++) {
-            set(board, "mode", BearBikeBoard.Mode.PLAYING);
+            set(board, "mode", BearRacerBoard.Mode.PLAYING);
             set(board, "invulnerable", 0f);
             crash.invoke(board, firstObstacle(board));
         }
         check("third crash leaves zero hearts", board.hearts() == 0);
         advance(board, 1.2f);
-        check("zero hearts fail the level", board.mode() == BearBikeBoard.Mode.FAILED);
+        check("zero hearts fail the level", board.mode() == BearRacerBoard.Mode.FAILED);
         check("fail listener fires once", events.fails == 1);
         board.update(1f);
-        check("failed state does not advance", board.mode() == BearBikeBoard.Mode.FAILED);
+        check("failed state does not advance", board.mode() == BearRacerBoard.Mode.FAILED);
     }
 
     private static void checkpointsAwardPoints() throws Exception {
         Events events = new Events();
-        BearBikeBoard board = new BearBikeBoard(events);
+        BearRacerBoard board = new BearRacerBoard(events);
         board.start(0);
         set(board, "distance", 1400f / 3f - 1f);
         set(board, "speed", 90f);
@@ -256,39 +256,39 @@ public final class BearBikeBoardCheck {
 
     private static void finishAddsBonusAndStops() throws Exception {
         Events events = new Events();
-        BearBikeBoard board = new BearBikeBoard(events);
+        BearRacerBoard board = new BearRacerBoard(events);
         board.start(0);
         set(board, "distance", 1395f);
         set(board, "speed", 100f);
         set(board, "time", 70f);
         advance(board, .5f);
-        check("finish clears the level", board.mode() == BearBikeBoard.Mode.CLEAR);
+        check("finish clears the level", board.mode() == BearRacerBoard.Mode.CLEAR);
         check("finish flag set", board.finished());
         check("finish listener fires once", events.finishes == 1);
         check("finish score includes hearts bonus", board.score() >= 1200 + 2800);
         advance(board, .5f);
-        check("clear state freezes", board.mode() == BearBikeBoard.Mode.CLEAR);
+        check("clear state freezes", board.mode() == BearRacerBoard.Mode.CLEAR);
     }
 
     private static void finishBeatsCollisionInTheSameStep() throws Exception {
         Events events = new Events();
-        BearBikeBoard board = new BearBikeBoard(events);
+        BearRacerBoard board = new BearRacerBoard(events);
         board.start(0);
         set(board, "distance", 1399.8f);
         set(board, "speed", 200f);
         set(board, "playerX", 0f);
         board.update(.02f);
-        check("finish wins over a same-step crash", board.mode() == BearBikeBoard.Mode.CLEAR);
+        check("finish wins over a same-step crash", board.mode() == BearRacerBoard.Mode.CLEAR);
         check("finish does not remove a heart", board.hearts() == 3);
     }
 
     private static void routeCurvesAreSmoothAndBounded() {
-        for (int level = 0; level < BearBikeBoard.LEVEL_COUNT; level++) {
-            float previous = BearBikeBoard.curveAt(level, 0f);
+        for (int level = 0; level < BearRacerBoard.LEVEL_COUNT; level++) {
+            float previous = BearRacerBoard.curveAt(level, 0f);
             boolean bounded = true;
             boolean smooth = true;
-            for (float d = 2f; d < BearBikeBoard.goal(level); d += 2f) {
-                float now = BearBikeBoard.curveAt(level, d);
+            for (float d = 2f; d < BearRacerBoard.goal(level); d += 2f) {
+                float now = BearRacerBoard.curveAt(level, d);
                 if (Math.abs(now) > 1.2f) bounded = false;
                 if (Math.abs(now - previous) > .05f) smooth = false;
                 previous = now;
@@ -299,8 +299,8 @@ public final class BearBikeBoardCheck {
     }
 
     private static void obstaclesLeaveAnOpenLane() throws Exception {
-        for (int level = 0; level < BearBikeBoard.LEVEL_COUNT; level++) {
-            BearBikeBoard board = new BearBikeBoard(new Events());
+        for (int level = 0; level < BearRacerBoard.LEVEL_COUNT; level++) {
+            BearRacerBoard board = new BearRacerBoard(new Events());
             board.start(level);
             List<?> obstacles = (List<?>) get(board, "obstacles");
             boolean open = true;
@@ -323,9 +323,9 @@ public final class BearBikeBoardCheck {
     }
 
     private static void obstacleLayoutIsDeterministic() throws Exception {
-        BearBikeBoard first = new BearBikeBoard(new Events());
+        BearRacerBoard first = new BearRacerBoard(new Events());
         first.start(3);
-        BearBikeBoard second = new BearBikeBoard(new Events());
+        BearRacerBoard second = new BearRacerBoard(new Events());
         second.start(3);
         List<?> a = (List<?>) get(first, "obstacles");
         List<?> b = (List<?>) get(second, "obstacles");
@@ -340,7 +340,7 @@ public final class BearBikeBoardCheck {
 
     private static void encodeRestoreRoundTrip() {
         Events events = new Events();
-        BearBikeBoard board = new BearBikeBoard(events);
+        BearRacerBoard board = new BearRacerBoard(events);
         board.start(2);
         board.setThrottle(1);
         board.setSteer(.4f);
@@ -351,7 +351,7 @@ public final class BearBikeBoardCheck {
         int hearts = board.hearts();
         int score = board.score();
         String encoded = board.encode();
-        BearBikeBoard restored = new BearBikeBoard(new Events());
+        BearRacerBoard restored = new BearRacerBoard(new Events());
         check("restore accepts encoded state", restored.restore(encoded));
         check("restore keeps distance", Math.abs(restored.distance() - distance) < .001f);
         check("restore keeps speed", Math.abs(restored.speed() - speed) < .001f);
@@ -362,7 +362,7 @@ public final class BearBikeBoardCheck {
     }
 
     private static void restoreRejectsBadData() {
-        BearBikeBoard board = new BearBikeBoard(new Events());
+        BearRacerBoard board = new BearRacerBoard(new Events());
         check("null save rejected", !board.restore(null));
         check("garbage save rejected", !board.restore("nope"));
         check("short save rejected", !board.restore("v1|1|2"));
@@ -375,7 +375,7 @@ public final class BearBikeBoardCheck {
     }
 
     private static void clearInputDropsHeldActions() {
-        BearBikeBoard board = new BearBikeBoard(new Events());
+        BearRacerBoard board = new BearRacerBoard(new Events());
         board.start(0);
         board.setThrottle(-1);
         board.setSteer(1f);
@@ -387,7 +387,7 @@ public final class BearBikeBoardCheck {
     }
 
     private static void progressIsClamped() throws Exception {
-        BearBikeBoard board = new BearBikeBoard(new Events());
+        BearRacerBoard board = new BearRacerBoard(new Events());
         board.start(0);
         check("start progress zero", board.progress() == 0f);
         set(board, "distance", 700f);
@@ -396,12 +396,12 @@ public final class BearBikeBoardCheck {
         check("progress clamps at one", board.progress() == 1f);
     }
 
-    private static Object firstObstacle(BearBikeBoard board) throws Exception {
+    private static Object firstObstacle(BearRacerBoard board) throws Exception {
         List<?> obstacles = (List<?>) get(board, "obstacles");
         return obstacles.get(0);
     }
 
-    private static void advance(BearBikeBoard board, float seconds) {
+    private static void advance(BearRacerBoard board, float seconds) {
         int frames = Math.max(1, Math.round(seconds * 120f));
         for (int i = 0; i < frames; i++) board.update(1f / 120f);
     }

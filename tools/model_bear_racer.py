@@ -1,11 +1,11 @@
-"""Build and render the Bear Bike rider sprite in Blender.
+"""Build and render the Bear Racer rider sprite in Blender.
 
 Usage:
-    /Applications/Blender.app/Contents/MacOS/Blender -b -P tools/model_bear_bike.py -- --preview
-    /Applications/Blender.app/Contents/MacOS/Blender -b -P tools/model_bear_bike.py -- --final
+    /Applications/Blender.app/Contents/MacOS/Blender -b -P tools/model_bear_racer.py -- --preview
+    /Applications/Blender.app/Contents/MacOS/Blender -b -P tools/model_bear_racer.py -- --final
 
-The final render is a transparent 1600 x 1800 PNG at app/src/main/assets/bear-bike/rider.png.
-The script also writes rider_anchor.json with the projected rear-wheel contact point,
+The final render is a transparent 1600 x 1800 PNG at app/src/main/assets/bear-racer/racer.png.
+The script also writes racer_anchor.json with the projected rear-wheel contact point,
 so the Android renderer can anchor the sprite to the road without guessing.
 """
 
@@ -21,7 +21,7 @@ from mathutils import Matrix, Vector
 from bpy_extras.object_utils import world_to_camera_view
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ASSET_DIR = os.path.join(ROOT, "app", "src", "main", "assets", "bear-bike")
+ASSET_DIR = os.path.join(ROOT, "assets", "bear-racer", "raw", "model")
 PREVIEW = "--preview" in sys.argv
 FINAL = "--final" in sys.argv
 
@@ -203,7 +203,7 @@ scene.render.image_settings.file_format = "PNG"
 scene.render.image_settings.color_mode = "RGBA"
 scene.render.image_settings.color_depth = "8"
 scene.render.image_settings.compression = 15
-scene.render.filepath = os.path.join(ASSET_DIR, "rider_preview.png" if PREVIEW else "rider.png")
+scene.render.filepath = os.path.join(ASSET_DIR, "racer_preview.png" if PREVIEW else "racer.png")
 scene.eevee.taa_render_samples = SAMPLES
 try:
     scene.eevee.use_raytracing = True
@@ -236,14 +236,19 @@ scarf = material("Scarf", (0.42, 0.065, 0.004), 0.72, sheen=0.45,
                  noise_scale=160, noise_strength=0.12)
 strap = material("Strap", (0.025, 0.025, 0.025), 0.6)
 frame = material("Bike frame", (0.018, 0.22, 0.20), 0.26, metallic=0.65, coat=0.4)
-frame_light = material("Bike frame highlight", (0.05, 0.40, 0.35), 0.22, metallic=0.55)
+frame_light = material("Racer paint highlight", (0.05, 0.40, 0.35), 0.22, metallic=0.55)
+car_paint = material("Racer paint", (0.006, 0.15, 0.13), 0.22, metallic=0.62, coat=0.55)
+car_dark = material("Racer carbon", (0.018, 0.022, 0.025), 0.38, metallic=0.35)
+glass = material("Racer glass", (0.008, 0.020, 0.030), 0.08, metallic=0.20, coat=0.8)
+chrome = material("Chrome", (0.62, 0.65, 0.68), 0.16, metallic=1.0)
+harness = material("Racing harness", (0.11, 0.02, 0.015), 0.62)
 tire = material("Tire", (0.008, 0.008, 0.009), 0.88, noise_scale=220, noise_strength=0.3)
 rubber = material("Grip", (0.012, 0.012, 0.012), 0.8)
 rim = material("Rim", (0.48, 0.51, 0.53), 0.22, metallic=0.95)
 spoke = material("Spoke", (0.62, 0.64, 0.66), 0.25, metallic=0.9)
 leather = material("Saddle", (0.12, 0.048, 0.018), 0.46, sheen=0.25,
                    noise_scale=140, noise_strength=0.25)
-red = material("Tail light", (0.55, 0.008, 0.006), 0.25, emission=(1.0, 0.02, 0.01))
+red = material("Tail light", (0.38, 0.004, 0.003), 0.22, emission=(0.45, 0.004, 0.002))
 amber = material("Reflector", (0.8, 0.38, 0.02), 0.2, emission=(1.0, 0.38, 0.02))
 dark_metal = material("Dark metal", (0.08, 0.085, 0.09), 0.32, metallic=0.8)
 
@@ -305,114 +310,101 @@ def ribbon(name, points, width, mat, thickness=0.004):
 
 
 # ---------------------------------------------------------------------------
-# Bike
+# Race car
 # ---------------------------------------------------------------------------
 
-rear = Vector((0.0, -0.47, 0.35))
-front = Vector((0.0, 0.55, 0.35))
-bb = Vector((0.0, -0.06, 0.44))
-seat_top = Vector((0.0, -0.20, 0.93))
-head_bottom = Vector((0.0, 0.44, 0.53))
-head_top = Vector((0.0, 0.40, 0.96))
+rear_axle_y = -0.74
+front_axle_y = 0.68
+wheel_z = 0.36
+wheel_r = 0.31
 
-rear_hub = rear.copy()
-front_hub = front.copy()
+# Wheels, all four pointing forward along +Y.
+for side in (-1, 1):
+    for axle, y in ((0, rear_axle_y), (1, front_axle_y)):
+        x = side * 0.64
+        torus("tire %d %d" % (side, axle), (x, y, wheel_z), wheel_r, 0.090,
+              tire, rot=(0, math.pi / 2, 0), major_segments=48, minor_segments=18)
+        torus("rim edge %d %d" % (side, axle), (x, y, wheel_z), wheel_r - 0.095,
+              0.020, rim, rot=(0, math.pi / 2, 0), major_segments=48, minor_segments=12)
+        cylinder("wheel rim %d %d" % (side, axle),
+                 (x - 0.105, y, wheel_z), (x + 0.105, y, wheel_z), 0.185, rim, 36)
+        cylinder("wheel hub %d %d" % (side, axle),
+                 (x - 0.12, y, wheel_z), (x + 0.12, y, wheel_z), 0.055, chrome, 24)
+        for k in range(7):
+            a = k * math.tau / 7
+            cylinder("wheel spoke %d %d %d" % (side, axle, k),
+                     (x, y + math.cos(a) * 0.04, wheel_z + math.sin(a) * 0.04),
+                     (x, y + math.cos(a) * 0.16, wheel_z + math.sin(a) * 0.16),
+                     0.009, car_dark, 8)
+        # brake disc.
+        cylinder("brake disc %d %d" % (side, axle),
+                 (x - 0.09, y, wheel_z), (x - 0.075, y, wheel_z), 0.145, dark_metal, 28)
 
-torus("rear tire", rear, 0.315, 0.034, tire)
-torus("front tire", front, 0.315, 0.034, tire)
-torus("rear rim", rear, 0.276, 0.012, rim)
-torus("front rim", front, 0.276, 0.012, rim)
-# Inner rim walls for depth.
-torus("rear rim inner", rear, 0.255, 0.006, dark_metal)
-torus("front rim inner", front, 0.255, 0.006, dark_metal)
-# Spokes.
-for i in range(24):
-    a = i * math.tau / 24
-    p = Vector((math.cos(a) * 0.27, rear.y, rear.z + math.sin(a) * 0.27))
-    cylinder("rear spoke %d" % i, rear_hub, p, 0.0032, spoke, vertices=8)
-    p2 = Vector((math.cos(a) * 0.27, front.y, front.z + math.sin(a) * 0.27))
-    cylinder("front spoke %d" % i, front_hub, p2, 0.0032, spoke, vertices=8)
-# Hubs and cassette.
-cylinder("rear hub", (rear.x, rear.y - 0.05, rear.z),
-         (rear.x, rear.y + 0.05, rear.z), 0.045, rim, 24)
-cylinder("front hub", (front.x, front.y - 0.05, front.z),
-         (front.x, front.y + 0.05, front.z), 0.038, rim, 24)
-for i in range(6):
-    torus("cassette %d" % i, (0, rear.y + 0.07 + i * 0.012, rear.z),
-          0.048 - i * 0.003, 0.004, dark_metal, rot=(0, math.pi / 2, 0),
-          major_segments=32, minor_segments=8)
-# Frame tubes.
-frame_parts = [
-    ("chain stay", rear_hub, bb),
-    ("seat stay", rear_hub, seat_top),
-    ("seat tube", bb, seat_top),
-    ("top tube", seat_top, head_top),
-    ("down tube", head_bottom, bb),
-    ("head tube", head_bottom, head_top),
-    ("fork left", head_bottom, front_hub),
-]
-for name, p1, p2 in frame_parts:
-    cylinder(name, p1, p2, 0.025 if "stay" in name or "tube" in name else 0.021,
-             frame, 20)
-cylinder("front fork 2", (head_bottom.x + 0.035, head_bottom.y, head_bottom.z),
-         (front_hub.x + 0.035, front_hub.y, front_hub.z), 0.014, frame, 16)
-cylinder("rear dropout", rear_hub, (0, rear.y, rear.z + 0.04), 0.03, frame, 16)
-# Seatpost and saddle.
-cylinder("seatpost", seat_top, (0, -0.215, 1.02), 0.018, dark_metal, 16)
-saddle = box("saddle", (0, -0.225, 1.05), (0.21, 0.15, 0.045), leather, 0.035)
-saddle.rotation_euler[0] = -0.06
-box("saddle rail", (0, -0.22, 1.015), (0.16, 0.02, 0.012), dark_metal, 0.004)
-# Stem and handlebar.
-cylinder("stem", head_top, (0, 0.36, 1.11), 0.02, dark_metal, 16)
-bar_y = 0.38
-bar_z = 1.12
-cylinder("handlebar", (-0.33, bar_y, bar_z), (0.33, bar_y, bar_z), 0.016, dark_metal, 16)
-cylinder("grip L", (-0.35, bar_y, bar_z), (-0.24, bar_y, bar_z), 0.027, rubber, 16)
-cylinder("grip R", (0.24, bar_y, bar_z), (0.35, bar_y, bar_z), 0.027, rubber, 16)
-# Brake levers.
-curve("brake L", [(-0.22, bar_y - 0.02, bar_z - 0.01),
-                  (-0.24, bar_y + 0.02, bar_z - 0.06),
-                  (-0.20, bar_y + 0.03, bar_z - 0.10)], 0.008, dark_metal)
-curve("brake R", [(0.22, bar_y - 0.02, bar_z - 0.01),
-                  (0.24, bar_y + 0.02, bar_z - 0.06),
-                  (0.20, bar_y + 0.03, bar_z - 0.10)], 0.008, dark_metal)
-# Bell.
-bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=0.035,
-                                     location=(-0.17, bar_y + 0.01, bar_z + 0.035))
-bell = bpy.context.object
-bell.scale[2] = 0.65
-smooth(bell)
-assign(bell, rim)
-# Crank and pedals.
-crank_z = 0.44
-cylinder("bottom bracket", (-0.07, -0.06, crank_z), (0.07, -0.06, crank_z),
-         0.035, dark_metal, 20)
-disc = cylinder("chainring", (-0.055, -0.06, crank_z), (-0.045, -0.06, crank_z),
-                0.105, rim, 40)
+# Main chassis and rear body.
+box("chassis", (0, 0.0, 0.56), (1.28, 2.02, 0.34), car_paint, 0.14)
+box("rear deck", (0, -0.70, 0.78), (1.18, 0.55, 0.18), car_paint, 0.07)
+box("rear bumper", (0, -1.06, 0.46), (1.26, 0.16, 0.22), car_dark, 0.05)
+box("rear diffuser", (0, -1.10, 0.28), (1.14, 0.12, 0.10), car_dark, 0.02)
+# Cockpit, roof and rear glass.
+box("cockpit", (0, 0.12, 0.94), (0.94, 0.92, 0.36), car_paint, 0.13)
+box("roof", (0.0, 0.18, 1.15), (0.83, 0.62, 0.07), car_paint, 0.035)
+box("rear glass", (0, -0.33, 1.00), (0.72, 0.025, 0.20), glass, 0.012)
+box("seat back", (0, -0.27, 1.16), (0.56, 0.12, 0.48), harness, 0.045)
+box("headrest", (0, -0.28, 1.47), (0.30, 0.14, 0.15), harness, 0.035)
 for side in (-1, 1):
-    crank_end = (side * 0.115, -0.06 + side * 0.14, crank_z - 0.12)
-    cylinder("crank %d" % side, (side * 0.03, -0.06, crank_z), crank_end,
-             0.017, dark_metal, 12)
-    pedal = box("pedal %d" % side, (crank_end[0], crank_end[1], crank_end[2] - 0.02),
-                (0.075, 0.10, 0.016), rubber, 0.012)
-    pedal.rotation_euler[1] = 0.05
-# Chain.
-chain_points = []
-for i in range(22):
-    a = i * math.tau / 22
-    chain_points.append((0.0, -0.06 + math.cos(a) * 0.105, crank_z + math.sin(a) * 0.105))
-curve("chainring chain", chain_points, 0.006, dark_metal, cyclic=True)
-# Mudguard over rear wheel.
-guard = []
-for i in range(18):
-    a = math.pi * 0.18 + i * math.pi * 0.64 / 17
-    guard.append((0, rear.y + math.cos(a) * 0.36, rear.z + math.sin(a) * 0.36))
-curve("rear mudguard", guard, 0.012, frame_light)
-# Tail light and reflector.
-# Valve and tiny details.
+    box("side glass %d" % side, (side * 0.455, 0.16, 1.00),
+        (0.020, 0.48, 0.23), glass, 0.008)
+    box("side mirror %d" % side, (side * 0.56, -0.10, 1.05),
+        (0.10, 0.06, 0.055), car_paint, 0.02)
+# Orange racing stripe and rear number plate.
+box("rear stripe", (0, -0.982, 0.80), (0.30, 0.012, 0.13), vest, 0.006)
+box("roof stripe", (0, 0.18, 1.198), (0.26, 0.60, 0.010), vest, 0.004)
+box("number plate", (0, -1.155, 0.55), (0.30, 0.012, 0.10), helmet_light, 0.004)
+box("plate frame", (0, -1.151, 0.55), (0.34, 0.010, 0.14), car_dark, 0.004)
+# Rear wing and endplates.
 for side in (-1, 1):
-    sphere("valve %d" % side, (side * 0.03, rear.y - 0.315, rear.z),
-           (0.012, 0.012, 0.03), dark_metal)
+    cylinder("wing support %d" % side, (side * 0.42, -0.93, 0.90),
+             (side * 0.42, -0.93, 1.16), 0.022, car_dark, 12)
+box("rear wing", (0, -0.98, 1.18), (1.38, 0.22, 0.030), car_dark, 0.015)
+for side in (-1, 1):
+    box("wing endplate %d" % side, (side * 0.76, -0.98, 1.18),
+        (0.020, 0.28, 0.22), car_dark, 0.008)
+# Tail lights and exhausts.
+box("tail light bar", (0, -1.166, 0.66), (0.92, 0.015, 0.035), red, 0.006)
+for side in (-1, 1):
+    box("tail light %d" % side, (side * 0.50, -1.166, 0.64),
+        (0.10, 0.015, 0.075), red, 0.008)
+    cylinder("exhaust %d" % side, (side * 0.27, -1.10, 0.31),
+             (side * 0.27, -1.22, 0.31), 0.042, chrome, 18)
+# Race number on the rear plate.
+bpy.ops.object.text_add(location=(0, -1.168, 0.525))
+number = bpy.context.object
+number.name = "race number"
+number.data.body = "8"
+number.data.size = 0.115
+number.data.extrude = 0.002
+number.rotation_euler = (math.pi / 2, 0, 0)
+assign(number, car_dark)
+# Rear cage visible around the driver.
+for side in (-1, 1):
+    cylinder("cage upright %d" % side, (side * 0.40, -0.22, 0.95),
+             (side * 0.40, -0.18, 1.38), 0.018, car_dark, 12)
+    cylinder("cage rear %d" % side, (side * 0.40, -0.22, 1.38),
+             (side * 0.40, 0.36, 1.38), 0.014, car_dark, 10)
+cylinder("cage top", (-0.40, -0.20, 1.38), (0.40, -0.20, 1.38), 0.014, car_dark, 12)
+# Racing harness behind the bear.
+for side in (-1, 1):
+    curve("harness %d" % side, [(side * 0.24, -0.25, 1.44),
+                                (side * 0.30, -0.30, 1.20),
+                                (side * 0.18, -0.28, 1.02)], 0.025, harness)
+# Rear wheel arch lips.
+for side in (-1, 1):
+    box("arch %d" % side, (side * 0.69, -0.74, 0.58),
+        (0.08, 0.56, 0.10), car_dark, 0.02)
+# Mud flaps.
+for side in (-1, 1):
+    box("mud flap %d" % side, (side * 0.62, -1.02, 0.28),
+        (0.28, 0.04, 0.20), tire, 0.01)
 
 # ---------------------------------------------------------------------------
 # Bear
@@ -457,9 +449,9 @@ tail = sphere("tail", (0, 0.25, 1.00), (0.075, 0.07, 0.08), fur)
 parent_keep(tail, body)
 # Legs and feet. Feet rest near the pedals.
 for side in (-1, 1):
-    hip = (side * 0.14, 0.02, 0.90)
-    knee = (side * 0.18, 0.10, 0.68)
-    ankle = (side * 0.14, 0.05, 0.49)
+    hip = (side * 0.14, 0.06, 0.91)
+    knee = (side * 0.18, 0.26, 0.72)
+    ankle = (side * 0.14, 0.38, 0.55)
     cylinder("thigh %d" % side, hip, knee, 0.085, fur, 20)
     cylinder("shin %d" % side, knee, ankle, 0.065, fur, 20)
     sphere("knee %d" % side, knee, (0.075, 0.075, 0.075), fur)
@@ -474,8 +466,8 @@ for side in (-1, 1):
 # Arms to the handlebar grips.
 for side in (-1, 1):
     shoulder = (side * 0.23, 0.02, 1.34)
-    elbow = (side * 0.28, 0.22, 1.18)
-    paw = (side * 0.32, 0.37, 1.14)
+    elbow = (side * 0.27, 0.22, 1.20)
+    paw = (side * 0.20, 0.40, 1.08)
     cylinder("upper arm %d" % side, shoulder, elbow, 0.078, fur, 20)
     sphere("elbow %d" % side, elbow, (0.072, 0.072, 0.072), fur)
     cylinder("forearm %d" % side, elbow, paw, 0.065, fur, 20)
@@ -498,7 +490,7 @@ parent_keep(scarf_ring, body)
 head = bpy.data.objects.new("bear head root", None)
 bpy.context.collection.objects.link(head)
 head.location = (0, -0.02, 1.62)
-head.rotation_euler[2] = math.radians(-18)
+head.rotation_euler[2] = math.radians(-10)
 head.parent = body
 
 def head_part(obj):
@@ -570,14 +562,14 @@ for side in (-1, 1):
 # ---------------------------------------------------------------------------
 target = bpy.data.objects.new("target", None)
 bpy.context.collection.objects.link(target)
-target.location = (0, 0.0, 0.9)
+target.location = (0, 0.0, 0.78)
 
 camera_data = bpy.data.cameras.new("camera")
 camera = bpy.data.objects.new("camera", camera_data)
 bpy.context.collection.objects.link(camera)
-camera.location = (0.72, -5.15, 2.15)
+camera.location = (0.42, -5.55, 2.25)
 look_at(camera, target.location)
-camera_data.lens = 76
+camera_data.lens = 74
 scene.camera = camera
 
 def area(name, loc, energy, color, size):
@@ -608,8 +600,8 @@ bg.inputs["Strength"].default_value = 0.35
 # ---------------------------------------------------------------------------
 
 bpy.context.view_layer.update()
-anchor = world_to_camera_view(scene, camera, Vector((0, rear.y, 0.0)))
-top = world_to_camera_view(scene, camera, Vector((0, rear.y, 1.95)))
+anchor = world_to_camera_view(scene, camera, Vector((0, rear_axle_y, 0.0)))
+top = world_to_camera_view(scene, camera, Vector((0, rear_axle_y, 1.95)))
 bbox = {
     "width": WIDTH,
     "height": HEIGHT,
@@ -620,7 +612,7 @@ bbox = {
     "samples": SAMPLES,
     "preview": PREVIEW,
 }
-with open(os.path.join(ASSET_DIR, "rider_anchor.json"), "w") as handle:
+with open(os.path.join(ASSET_DIR, "racer_anchor.json"), "w") as handle:
     json.dump(bbox, handle, indent=2)
 print("ANCHOR", bbox)
 bpy.ops.render.render(write_still=True)

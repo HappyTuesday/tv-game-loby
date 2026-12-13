@@ -1,10 +1,10 @@
-# 小熊骑车 · 关卡背景图素材来源
+# 小熊赛车 · 关卡背景图素材来源
 
 四个关卡使用真实地点照片作为背景；上海外滩由浦东、外滩两张实景拼接为一张 16:9 背景。所有照片均来自 **Wikimedia Commons**，许可证允许商用与再创作（不含 NC / 合理使用）。下载日期统一为 **2026-12-13**。
 
 - 下载方式：`curl -L`（自定义 User-Agent），地址为 `https://commons.wikimedia.org/wiki/Special:FilePath/<文件名>?width=3840`；原始宽度均 ≥ 3000 px。
 - 后处理：用 `ffmpeg -vf crop` 裁成 16:9，输出 `3840 × 2160`，JPEG `-q:v 2`（约 90–95% 质量）。**只裁剪、未放大**，未做调色、锐化或 HDR 处理。
-- 淘汰的候选已删除；最终四张原图与裁剪记录保留在 `assets/bear-bike/raw/`，便于以后重新取景。
+- 淘汰的候选已删除；最终四张原图与裁剪记录保留在 `assets/bear-racer/raw/`，便于以后重新取景。
 - `地平线高度` 为从画面顶部算起的比例（0 = 顶边，1 = 底边），供游戏在该高度附近对齐道路/地面。数值由水平边缘检测 + 目视核对得到，误差约 ±0.02。
 
 ## 总览
@@ -21,7 +21,7 @@
 
 ## 1. desert_source.jpg
 
-- **文件**：`assets/bear-bike/raw/desert_source.jpg`
+- **文件**：`assets/bear-racer/raw/desert_source.jpg`
 - **内容说明**：美国犹他州 Little Sahara Recreation Area（小撒哈拉游憩区）的沙丘景观，黄昏光照下的沙纹、远处雪山与天空。画面上半部为天空与雪山（地标），下方约 55% 为连续沙丘，画面较低处纹理平缓，适合绘制游戏道路。无人物、文字、水印。
 - **作者**：Bureau of Land Management – Utah / Bob Wick（美国土地管理局）
 - **原始文件页 URL**：https://commons.wikimedia.org/wiki/File:Utah_Dunes_Landscape_-_West_Desert_District.jpg
@@ -36,7 +36,7 @@
 
 ## 2. beach_source.jpg
 
-- **文件**：`assets/bear-bike/raw/beach_source.jpg`
+- **文件**：`assets/bear-racer/raw/beach_source.jpg`
 - **内容说明**：菲律宾 Malapascua 岛的白沙滩与椰林。画面上半部为蓝天白云、椰林与海边停放的螃蟹船（地标感），下方约 25%–30% 为纯白沙滩，适合绘制游戏道路。无文字、水印、无大幅前景人物（画面左侧仅有极小的远景人物与船）。
 - **作者**：Vyacheslav Argenberg
 - **原始文件页 URL**：https://commons.wikimedia.org/wiki/File:Malapascua_(island),_White_sand_beach_and_coconut_palm_trees,_Philippines.jpg
@@ -51,7 +51,7 @@
 
 ## 3. huajiang_source.jpg
 
-- **文件**：`assets/bear-bike/raw/huajiang_source.jpg`
+- **文件**：`assets/bear-racer/raw/huajiang_source.jpg`
 - **内容说明**：贵州花江峡谷大桥（2025 年通车的世界级高桥，青绿色桥塔与主缆）航拍，完整呈现两岸桥塔、主跨、下方花江峡谷与谷底河流，桥与峡谷都清晰可辨。无文字、水印、人物。
 - **作者**：Glabb
 - **原始文件页 URL**：https://commons.wikimedia.org/wiki/File:Huajiang_Canyon_Bridge2.JPG
@@ -66,8 +66,8 @@
 
 ## 4. bund_source.jpg
 
-- **文件**：`assets/bear-bike/raw/bund_source.jpg`
-- **内容说明**：上海外滩万国建筑博览群（含海关大楼钟楼、原汇丰银行大楼等）黄昏景色，视角为黄浦江对岸（浦东一侧）望向浦西外滩。建筑群位于画面上半部，下方约 50% 为黄浦江水面，水面干净连续，适合在该区域绘制游戏道路（如临江骑行道）。画面中有一艘小型货船与极小的远景行人，无文字、水印、无大幅前景人物。
+- **文件**：`assets/bear-racer/raw/bund_source.jpg`
+- **内容说明**：上海外滩万国建筑博览群（含海关大楼钟楼、原汇丰银行大楼等）黄昏景色，视角为黄浦江对岸（浦东一侧）望向浦西外滩。建筑群位于画面上半部，下方约 50% 为黄浦江水面，水面干净连续，适合在该区域绘制游戏道路（如临江驾驶道）。画面中有一艘小型货船与极小的远景行人，无文字、水印、无大幅前景人物。
 - **作者**：Ermell
 - **原始文件页 URL**：https://commons.wikimedia.org/wiki/File:Shanghai_Bund-20150516-RM-173803.jpg
 - **直接文件 URL**：https://upload.wikimedia.org/wikipedia/commons/2/2b/Shanghai_Bund-20150516-RM-173803.jpg
@@ -82,12 +82,12 @@
 ---
 
 
-## 5. 上海外滩合成背景（bear_bike_bund.webp）
+## 5. 上海外滩合成背景（bear_racer_bund.webp）
 
-- **文件**：`assets/bear-bike/raw/bund_composite.png`（3840 × 2160，APK 内为 `res/drawable-nodpi/bear_bike_bund.webp`）。
+- **文件**：`assets/bear-racer/raw/bund_composite.jpg`（3840 × 2160，APK 内为 `res/drawable-nodpi/bear_racer_bund.webp`）。
 - **内容说明**：为满足「一侧黄浦江 / 江对岸东方明珠，另一侧外滩万国建筑群」的关卡构图，将左侧浦东陆家嘴天际线与右侧外滩临江建筑拼成一张 16:9 背景；中间用天空/雾霾过渡，游戏道路覆盖接缝下方。
-- **左侧来源**：`assets/bear-bike/raw/pudong_bund_source.jpg`，作者 Gerd Eichmann，CC BY-SA 4.0，原始文件页 https://commons.wikimedia.org/wiki/File:Shanghai-Bund-02-Pudong-Skyline-2012-gje.jpg ，经由 Wikimedia Commons；裁剪、缩放到 1920 宽面板。
-- **右侧来源**：`assets/bear-bike/raw/bund_promenade_source.jpg`，作者 そらみみ (Soramimi)，CC BY-SA 4.0，原始文件页 https://commons.wikimedia.org/wiki/File:The_Bund_20150914.JPG ，经由 Wikimedia Commons；裁剪、缩放到右侧面板。
+- **左侧来源**：`assets/bear-racer/raw/pudong_bund_source.jpg`，作者 Gerd Eichmann，CC BY-SA 4.0，原始文件页 https://commons.wikimedia.org/wiki/File:Shanghai-Bund-02-Pudong-Skyline-2012-gje.jpg ，经由 Wikimedia Commons；裁剪、缩放到 1920 宽面板。
+- **右侧来源**：`assets/bear-racer/raw/bund_promenade_source.jpg`，作者 そらみみ (Soramimi)，CC BY-SA 4.0，原始文件页 https://commons.wikimedia.org/wiki/File:The_Bund_20150914.JPG ，经由 Wikimedia Commons；裁剪、缩放到右侧面板。
 - **水面补充**：使用同目录 `bund_source.jpg` 底部的黄浦江水面纹理，作者 Ermell，CC BY-SA 4.0，文件页 https://commons.wikimedia.org/wiki/File:Shanghai_Bund-20150516-RM-173803.jpg 。
 - **处理**：两侧面板分别缩放、裁剪并做地平线对齐；接缝处用天空/雾霾渐变过渡；整体做轻微黄昏调色。只用于本游戏背景，未改变摄影作品的事实内容。
 - **署名**：Gerd Eichmann / Soramimi / Ermell，CC BY-SA 4.0，裁剪与拼接，经由 Wikimedia Commons。衍生合成图按 CC BY-SA 4.0 共享。
@@ -111,3 +111,9 @@
 2. **Public domain（沙漠）** 与 **CC BY 4.0（海滩）** 商用无额外限制，风险最低。
 3. 四张图原始宽度分别为 4000 / 4000 / 8064 / 4608 px，均满足“原始宽度 ≥ 3000 px”；最终交付统一为 3840 × 2160（16:9），与电视 4K 画面比例一致。
 4. 未使用任何“非商业（NC）”“合理使用（fair use）”、带水印或需登录的素材。
+
+## 3D 小熊与赛车
+
+- 角色精灵 `racer.png`（1600 × 1800）和锚点 `racer_anchor.json` 由 `tools/model_bear_racer.py` 在 Blender 5.3.1 中程序化建模并渲染；不含第三方模型、贴图或采样。
+- 主要部件：低趴赛车车身、四轮宽胎、尾翼、防滚架、桶形座椅、双排气、尾灯、赛车服小熊。
+- 建模/渲染脚本与原始文件位于 `assets/bear-racer/raw/model/`，属于项目原创资产。

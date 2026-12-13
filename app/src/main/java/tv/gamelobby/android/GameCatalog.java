@@ -22,8 +22,8 @@ final class GameCatalog {
                     R.drawable.puzzle_preview, PuzzleGame::new),
             new Entry("snake-garden", R.string.snake_title, R.string.snake_description,
                     R.drawable.snake_preview, SnakeGame::new),
-            new Entry("bear-bike", R.string.bear_bike_title, R.string.bear_bike_description,
-                    R.drawable.bear_bike_preview, BearBikeGame::new)));
+            new Entry("bear-racer", R.string.bear_racer_title, R.string.bear_racer_description,
+                    R.drawable.bear_racer_preview, BearRacerGame::new)));
 
     private GameCatalog() {}
 

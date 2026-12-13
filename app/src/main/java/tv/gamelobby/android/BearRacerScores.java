@@ -8,12 +8,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Offline per-level leaderboard for Bear Bike. */
-final class BearBikeScores {
-    private static final String PREFS = "bear-bike-scores";
+/** Offline per-level leaderboard for Bear Racer. */
+final class BearRacerScores {
+    private static final String PREFS = "bear-racer-scores";
     private static final String KEY = "ranking";
     private static final int KEEP_PER_LEVEL = 100;
-    private static final int LEVELS = BearBikeBoard.LEVEL_COUNT;
+    private static final int LEVELS = BearRacerBoard.LEVEL_COUNT;
 
     static final class Entry {
         final int level;
@@ -42,7 +42,7 @@ final class BearBikeScores {
 
     private final SharedPreferences prefs;
 
-    BearBikeScores(Context context) {
+    BearRacerScores(Context context) {
         prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 

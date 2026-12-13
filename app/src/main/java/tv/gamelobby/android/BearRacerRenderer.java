@@ -19,18 +19,18 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 
-import tv.gamelobby.android.BearBikeScores.Entry;
+import tv.gamelobby.android.BearRacerScores.Entry;
 
 /**
- * All vector drawing for Bear Bike, rasterised directly at buffer resolution.
+ * All vector drawing for Bear Racer, rasterised directly at buffer resolution.
  * The four photographic backdrops are drawn without upscaling; the road, bike,
  * bridge, tunnel, obstacles, particles and HUD are drawn per frame.
  */
-final class BearBikeRenderer {
+final class BearRacerRenderer {
     interface Host {
         String text(int id);
         String text(int id, Object... args);
-        BearBikeBoard board();
+        BearRacerBoard board();
         int phase();
         int selectedLevel();
         boolean levelUnlocked(int level);
@@ -60,12 +60,12 @@ final class BearBikeRenderer {
     }
 
     private static final int W = 1920, H = 1080;
-    private static final int LEVELS = BearBikeBoard.LEVEL_COUNT;
+    private static final int LEVELS = BearRacerBoard.LEVEL_COUNT;
     private static final int[] PHOTO_IDS = {
-            R.drawable.bear_bike_desert,
-            R.drawable.bear_bike_beach,
-            R.drawable.bear_bike_huajiang,
-            R.drawable.bear_bike_bund
+            R.drawable.bear_racer_desert,
+            R.drawable.bear_racer_beach,
+            R.drawable.bear_racer_huajiang,
+            R.drawable.bear_racer_bund
     };
     // Horizon ratio of each background photograph, measured from its top.
     private static final float[] HORIZON = {.450f, .585f, .270f, .620f};
@@ -94,7 +94,7 @@ final class BearBikeRenderer {
     private static final int MAX_SAMPLES = 150;
 
     private final Host host;
-    private final BearBikeBoard board;
+    private final BearRacerBoard board;
     private final Resources resources;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
@@ -151,7 +151,7 @@ final class BearBikeRenderer {
     private float playerGroundY = H * .90f;
     private float wheelAngle;
     private float dustTimer;
-    private float bellPulse;
+    private float hornPulse;
     private float titlePulse;
 
     private static final class Particle {
@@ -177,7 +177,7 @@ final class BearBikeRenderer {
         int color;
     }
 
-    BearBikeRenderer(Context context, Host host, BearBikeBoard board) {
+    BearRacerRenderer(Context context, Host host, BearRacerBoard board) {
         this.host = host;
         this.board = board;
         resources = context.getResources();
@@ -215,7 +215,7 @@ final class BearBikeRenderer {
         int phase = host.phase();
         shake = Math.max(0f, shake - dt * 3.4f);
         flash = Math.max(0f, flash - dt * 2.8f);
-        bellPulse = Math.max(0f, bellPulse - dt * 3.2f);
+        hornPulse = Math.max(0f, hornPulse - dt * 3.2f);
         titlePulse += dt;
         if (calloutLife > 0f) {
             calloutLife = Math.max(0f, calloutLife - dt);
@@ -252,11 +252,11 @@ final class BearBikeRenderer {
             ring.life -= dt;
             if (ring.life <= 0f) rings.remove(i);
         }
-        float target = board.mode() == BearBikeBoard.Mode.IDLE
+        float target = board.mode() == BearRacerBoard.Mode.IDLE
                 ? 50f : board.speed();
         displaySpeed += (target - displaySpeed) * Math.min(1f, dt * 8f);
         wheelAngle += board.speed() / 3.6f * dt * .95f;
-        if (phase == 1 && host.intro() <= 0f && board.mode() == BearBikeBoard.Mode.PLAYING) {
+        if (phase == 1 && host.intro() <= 0f && board.mode() == BearRacerBoard.Mode.PLAYING) {
             dustTimer -= dt;
             if (dustTimer <= 0f && board.speed() > 85f) {
                 dustTimer = .045f;
@@ -317,7 +317,7 @@ final class BearBikeRenderer {
         rings.clear();
         pendingCallout = null;
         calloutLife = 0f;
-        shake = flash = bellPulse = 0f;
+        shake = flash = hornPulse = 0f;
         displaySpeed = 50f;
         wheelAngle = 0f;
         dustTimer = 0f;
@@ -328,26 +328,26 @@ final class BearBikeRenderer {
         if (host.phase() == 0) {
             int level = host.selectedLevel();
             String status = host.levelUnlocked(level)
-                    ? host.text(R.string.bear_bike_press_start)
-                    : host.text(R.string.bear_bike_locked_hint, level);
-            return host.text(R.string.bear_bike_title_accessibility,
+                    ? host.text(R.string.bear_racer_press_start)
+                    : host.text(R.string.bear_racer_locked_hint, level);
+            return host.text(R.string.bear_racer_title_accessibility,
                     host.unlockedLevels(), level + 1, host.levelName(level), status);
         }
         if (host.phase() == 2) {
             if (host.clearConfirm()) {
                 String choice = host.text(host.clearChoice() == 0
-                        ? R.string.bear_bike_clear_cancel : R.string.bear_bike_clear_yes);
-                return host.text(R.string.bear_bike_clear_accessibility, choice);
+                        ? R.string.bear_racer_clear_cancel : R.string.bear_racer_clear_yes);
+                return host.text(R.string.bear_racer_clear_accessibility, choice);
             }
             String rank = host.currentRank() > 0
-                    ? host.text(R.string.bear_bike_rank_value, host.currentRank())
-                    : host.text(R.string.bear_bike_rank_none);
+                    ? host.text(R.string.bear_racer_rank_value, host.currentRank())
+                    : host.text(R.string.bear_racer_rank_none);
             String action = actionLabel(host.selectedAction());
-            return host.text(R.string.bear_bike_result_accessibility,
+            return host.text(R.string.bear_racer_result_accessibility,
                     host.resultLevel() + 1, board.score(), host.formatSeconds(
                             Math.max(1, (int) Math.ceil(board.time()))), rank, action);
         }
-        return host.text(R.string.bear_bike_accessibility, board.level() + 1,
+        return host.text(R.string.bear_racer_accessibility, board.level() + 1,
                 host.levelName(board.level()), Math.round(board.speed()), board.score(),
                 board.hearts(), board.honey(), Math.round(board.progress() * 100f));
     }
@@ -397,7 +397,7 @@ final class BearBikeRenderer {
             BitmapFactory.Options options = new BitmapFactory.Options();
             options.inScaled = false;
             options.inPreferredConfig = Bitmap.Config.ARGB_8888;
-            rider = BitmapFactory.decodeResource(resources, R.drawable.bear_bike_rider, options);
+            rider = BitmapFactory.decodeResource(resources, R.drawable.bear_racer_rider, options);
         } catch (OutOfMemoryError | RuntimeException error) {
             rider = null;
             riderFailed = true;
@@ -470,8 +470,8 @@ final class BearBikeRenderer {
         buildRoadSamples(level);
         drawRoad(canvas, level);
         drawDistanceHaze(canvas, level);
-        if (level == 3 && board.zone() != BearBikeBoard.Zone.TUNNEL) drawBundWall(canvas, level);
-        if (level <= 1 && board.zone() != BearBikeBoard.Zone.TUNNEL) drawGuardrail(canvas, level);
+        if (level == 3 && board.zone() != BearRacerBoard.Zone.TUNNEL) drawBundWall(canvas, level);
+        if (level <= 1 && board.zone() != BearRacerBoard.Zone.TUNNEL) drawGuardrail(canvas, level);
         drawRoadside(canvas, level);
         drawBridge(canvas, level);
         drawTunnel(canvas, level);
@@ -494,7 +494,7 @@ final class BearBikeRenderer {
             sampleHalf[count] = W * ROAD_SCALE[Math.max(0, Math.min(LEVELS - 1, level))] * p;
             sampleY[count] = horizon(level) + (H * 1.045f - horizon(level)) * p;
             sampleX[count] = W / 2f
-                    + (BearBikeBoard.roadOffset(level, base + d) - camX)
+                    + (BearRacerBoard.roadOffset(level, base + d) - camX)
                     * (sampleHalf[count] / ROAD_HALF_WORLD);
             count++;
             if (d < 38f) d += 2.1f;
@@ -546,7 +546,7 @@ final class BearBikeRenderer {
             float p = CAMERA_DEPTH / (CAMERA_DEPTH + z);
             float y = horizon(level) + (H * 1.045f - horizon(level)) * p;
             float half = W * ROAD_SCALE[level] * p;
-            float x = W / 2f + (BearBikeBoard.roadOffset(level, board.distance() + z)
+            float x = W / 2f + (BearRacerBoard.roadOffset(level, board.distance() + z)
                     - board.playerX() * ROAD_HALF_WORLD * .52f) * (half / ROAD_HALF_WORLD)
                     + speckleLane[level][i] * half;
             float radius = Math.max(.6f, half * speckleSize[level][i]);
@@ -592,7 +592,7 @@ final class BearBikeRenderer {
             float half = W * ROAD_SCALE[level] * p;
             float side = i % 2 == 0 ? -1f : 1f;
             float lane = side * (1.06f + (i % 5) * .075f);
-            float x = W / 2f + (BearBikeBoard.roadOffset(level, board.distance() + z)
+            float x = W / 2f + (BearRacerBoard.roadOffset(level, board.distance() + z)
                     - board.playerX() * ROAD_HALF_WORLD * .52f) * (half / ROAD_HALF_WORLD)
                     + lane * half;
             float radius = Math.max(.5f, half * (.004f + (i % 4) * .0015f));
@@ -682,7 +682,7 @@ final class BearBikeRenderer {
     }
 
     private void drawRoadside(Canvas canvas, int level) {
-        if (board.zone() == BearBikeBoard.Zone.TUNNEL) return;
+        if (board.zone() == BearRacerBoard.Zone.TUNNEL) return;
         float base = board.distance();
         float start = (float) Math.floor(base / 13.2f) * 13.2f - 13f;
         for (int i = 0; i < 30; i++) {
@@ -692,7 +692,7 @@ final class BearBikeRenderer {
             float p = CAMERA_DEPTH / (CAMERA_DEPTH + z);
             float y = horizon(level) + (H * 1.045f - horizon(level)) * p;
             float half = W * ROAD_SCALE[level] * p;
-            float center = W / 2f + (BearBikeBoard.roadOffset(level, worldD)
+            float center = W / 2f + (BearRacerBoard.roadOffset(level, worldD)
                     - board.playerX() * ROAD_HALF_WORLD * .52f) * (half / ROAD_HALF_WORLD);
             float side = (i & 1) == 0 ? -1f : 1f;
             float x = center + side * half * (1.30f + (i % 3) * .13f);
@@ -829,12 +829,12 @@ final class BearBikeRenderer {
 
     private void drawBridge(Canvas canvas, int level) {
         if (level != 2) return;
-        float[] bridge = BearBikeBoard.bridge(level);
+        float[] bridge = BearRacerBoard.bridge(level);
         float base = board.distance();
         for (int i = sampleCount - 1; i >= 1; i--) {
             float d = base + sampleDist[i];
             if (d < bridge[0] || d > bridge[1]) continue;
-            if (BearBikeBoard.zoneAt(level, d) == BearBikeBoard.Zone.TUNNEL) continue;
+            if (BearRacerBoard.zoneAt(level, d) == BearRacerBoard.Zone.TUNNEL) continue;
             float fog = clamp01((sampleDist[i] - 70f) / 240f) * .8f;
             int rail = blend(0xffd9e5ef, FOG[level], fog);
             int fascia = blend(0xff394047, FOG[level], fog);
@@ -907,8 +907,8 @@ final class BearBikeRenderer {
             }
             // Solid parapet face and its top cap.
             for (int i = sampleCount - 2; i >= 1; i--) {
-                if (BearBikeBoard.zoneAt(level, base + sampleDist[i])
-                        == BearBikeBoard.Zone.TUNNEL) continue;
+                if (BearRacerBoard.zoneAt(level, base + sampleDist[i])
+                        == BearRacerBoard.Zone.TUNNEL) continue;
                 float fog = clamp01((sampleDist[i] - 80f) / 220f) * .5f;
                 float x0 = sampleX[i] + side * sampleHalf[i] * 1.01f;
                 float x1 = sampleX[i] + side * sampleHalf[i] * 1.06f;
@@ -931,7 +931,7 @@ final class BearBikeRenderer {
     }
 
     private void drawTunnel(Canvas canvas, int level) {
-        float[] ranges = BearBikeBoard.tunnels(level);
+        float[] ranges = BearRacerBoard.tunnels(level);
         if (ranges.length == 0) return;
         float base = board.distance();
         for (int i = 0; i + 1 < ranges.length; i += 2) {
@@ -941,7 +941,7 @@ final class BearBikeRenderer {
             float zExit = end - base;
             if (zExit > 4f && zExit < 125f) drawPortal(canvas, level, zExit, true);
         }
-        if (board.zone() == BearBikeBoard.Zone.TUNNEL) {
+        if (board.zone() == BearRacerBoard.Zone.TUNNEL) {
             float intensity = 1f;
             for (int i = 0; i + 1 < ranges.length; i += 2) {
                 float start = ranges[i], end = ranges[i + 1];
@@ -1038,7 +1038,7 @@ final class BearBikeRenderer {
         float p = CAMERA_DEPTH / (CAMERA_DEPTH + z);
         float y = horizon(level) + (H * 1.045f - horizon(level)) * p;
         float half = W * ROAD_SCALE[level] * p;
-        float x = W / 2f + (BearBikeBoard.roadOffset(level, board.distance() + z)
+        float x = W / 2f + (BearRacerBoard.roadOffset(level, board.distance() + z)
                 - board.playerX() * ROAD_HALF_WORLD * .52f) * (half / ROAD_HALF_WORLD);
         float top = y - half * 1.42f;
         float width = half * 1.18f;
@@ -1083,11 +1083,11 @@ final class BearBikeRenderer {
         for (int i = board.obstacleCount() - 1; i >= 0; i--) {
             if (board.obstacleGone(i)) continue;
             float z = board.obstacleZ(i) - base;
-            if (z < 3f || z > 195f) continue;
+            if (z < .4f || z > 195f) continue;
             float p = CAMERA_DEPTH / (CAMERA_DEPTH + z);
             float y = horizon(level) + (H * 1.045f - horizon(level)) * p;
             float half = W * ROAD_SCALE[level] * p;
-            float x = W / 2f + (BearBikeBoard.roadOffset(level, board.obstacleZ(i))
+            float x = W / 2f + (BearRacerBoard.roadOffset(level, board.obstacleZ(i))
                     - board.playerX() * ROAD_HALF_WORLD * .52f) * (half / ROAD_HALF_WORLD)
                     + board.obstacleLane(i) * half;
             float size = Math.max(7f, 155f * half / (W * ROAD_SCALE[level] * .92f));
@@ -1097,11 +1097,11 @@ final class BearBikeRenderer {
         for (int i = board.pickupCount() - 1; i >= 0; i--) {
             if (board.pickupTaken(i)) continue;
             float z = board.pickupZ(i) - base;
-            if (z < 3f || z > 175f) continue;
+            if (z < .4f || z > 175f) continue;
             float p = CAMERA_DEPTH / (CAMERA_DEPTH + z);
             float y = horizon(level) + (H * 1.045f - horizon(level)) * p;
             float half = W * ROAD_SCALE[level] * p;
-            float x = W / 2f + (BearBikeBoard.roadOffset(level, board.pickupZ(i))
+            float x = W / 2f + (BearRacerBoard.roadOffset(level, board.pickupZ(i))
                     - board.playerX() * ROAD_HALF_WORLD * .52f) * (half / ROAD_HALF_WORLD)
                     + board.pickupLane(i) * half;
             float size = Math.max(5f, 46f * half / (W * ROAD_SCALE[level] * .92f));
@@ -1334,7 +1334,8 @@ final class BearBikeRenderer {
         float d = 2.2f;
         float p = CAMERA_DEPTH / (CAMERA_DEPTH + d);
         float half = W * ROAD_SCALE[level] * p;
-        float x = W / 2f + (board.playerX() * ROAD_HALF_WORLD - camX)
+        float x = W / 2f + (BearRacerBoard.roadOffset(level, board.distance() + d)
+                + board.playerX() * ROAD_HALF_WORLD - camX)
                 * (half / ROAD_HALF_WORLD);
         float ground = H * .912f + (float) Math.sin(wheelAngle * 1.7f) * 1.4f
                 + shake * 8f;
@@ -1344,12 +1345,12 @@ final class BearBikeRenderer {
         float tilt = board.steer() * .16f + board.curve() * .10f;
         ensureRider();
         if (rider != null) {
-            float spriteH = 640f + (board.boosting() ? 6f : 0f);
+            float spriteH = 400f + (board.boosting() ? 4f : 0f);
             float spriteW = spriteH * rider.getWidth() / rider.getHeight();
-            float anchorX = .46973056f;
-            float anchorTop = (1f - .09321319f) * spriteH;
+            float anchorX = .47536835f;
+            float anchorTop = (1f - .13042322f) * spriteH;
             paint.setColor(0x66060a0e);
-            canvas.drawOval(x - 132f, ground - 10f, x + 132f, ground + 42f, paint);
+            canvas.drawOval(x - 138f, ground - 10f, x + 138f, ground + 36f, paint);
             canvas.save();
             canvas.translate(x, ground);
             canvas.rotate(tilt * 10f);
@@ -1358,185 +1359,77 @@ final class BearBikeRenderer {
             canvas.drawBitmap(rider, null, dst, photoPaint);
             canvas.restore();
         } else {
-            drawBearBike(canvas, x, ground, .66f, tilt, wheelAngle, speedNorm,
+            drawRacerFallback(canvas, x, ground, .56f, tilt, speedNorm,
                     board.boosting(), board.throttle() < 0);
         }
-        if (bellPulse > 0f) {
-            line.setColor(alpha(0xffffe08a, (int) (200 * bellPulse)));
+        if (hornPulse > 0f) {
+            line.setColor(alpha(0xffffe08a, (int) (200 * hornPulse)));
             line.setStrokeWidth(3f);
-            float pulse = (1f - bellPulse) * 100f + 28f;
-            canvas.drawCircle(x + 58f, ground - 470f, pulse, line);
+            float pulse = (1f - hornPulse) * 80f + 22f;
+            canvas.drawCircle(x + 55f, ground - 245f, pulse, line);
         }
     }
 
-    private void drawBearBike(Canvas canvas, float x, float ground, float scale,
-            float tilt, float wheel, float speedNorm, boolean boosting, boolean brake) {
+    private void drawRacerFallback(Canvas canvas, float x, float ground, float scale,
+            float tilt, float speedNorm, boolean boosting, boolean brake) {
         canvas.save();
         canvas.translate(x, ground);
         canvas.scale(scale, scale);
-        canvas.rotate(tilt * 12f);
-        // Shadow.
+        canvas.rotate(tilt * 10f);
         paint.setColor(0x66060a0e);
-        canvas.drawOval(-125f, -5f, 125f, 44f, paint);
-        // Speed streaks.
-        if (speedNorm > .25f || boosting) {
-            line.setColor(alpha(0xfffff4d2, (int) ((boosting ? 150 : 55) * speedNorm)));
-            line.setStrokeWidth(2.2f);
-            for (int i = 0; i < 6; i++) {
-                float sx = -145f - i * 14f;
-                float sy = -190f + i * 38f;
-                canvas.drawLine(sx, sy, sx - 45f - speedNorm * 55f, sy - 4f, line);
+        canvas.drawOval(-180f, -16f, 180f, 48f, paint);
+        // Rear wheels.
+        paint.setColor(0xff101418);
+        canvas.drawRoundRect(-205f, -120f, -135f, 0f, 28f, 28f, paint);
+        canvas.drawRoundRect(135f, -120f, 205f, 0f, 28f, 28f, paint);
+        // Body.
+        paint.setColor(0xff1d625b);
+        path.reset();
+        path.moveTo(-170f, -120f);
+        path.lineTo(-150f, -255f);
+        path.lineTo(-80f, -285f);
+        path.lineTo(80f, -285f);
+        path.lineTo(150f, -255f);
+        path.lineTo(170f, -120f);
+        path.close();
+        canvas.drawPath(path, paint);
+        paint.setColor(0xffe0a83e);
+        rect.set(-100f, -270f, 100f, -236f);
+        canvas.drawRoundRect(rect, 14f, 14f, paint);
+        // Rear wing.
+        paint.setColor(0xff111820);
+        rect.set(-180f, -350f, 180f, -328f);
+        canvas.drawRoundRect(rect, 8f, 8f, paint);
+        line.setColor(0xff111820);
+        line.setStrokeWidth(12f);
+        canvas.drawLine(-110f, -330f, -110f, -292f, line);
+        canvas.drawLine(110f, -330f, 110f, -292f, line);
+        // Bear head/shoulders.
+        paint.setColor(0xff9a5f35);
+        canvas.drawCircle(0f, -405f, 62f, paint);
+        canvas.drawCircle(-52f, -455f, 22f, paint);
+        canvas.drawCircle(52f, -455f, 22f, paint);
+        paint.setColor(0xff4fc9b8);
+        rect.set(-70f, -475f, 70f, -385f);
+        canvas.drawRoundRect(rect, 34f, 34f, paint);
+        paint.setColor(0xffe7b33d);
+        rect.set(-52f, -360f, 52f, -340f);
+        canvas.drawRoundRect(rect, 10f, 10f, paint);
+        // Tail lights.
+        paint.setColor(brake ? 0xffff3b30 : 0xffb52720);
+        rect.set(-110f, -170f, -55f, -145f);
+        canvas.drawRoundRect(rect, 7f, 7f, paint);
+        rect.set(55f, -170f, 110f, -145f);
+        canvas.drawRoundRect(rect, 7f, 7f, paint);
+        if (boosting) {
+            line.setColor(0x88ffd166);
+            line.setStrokeWidth(4f);
+            for (int i = 0; i < 5; i++) {
+                float y = -90f + i * 26f;
+                canvas.drawLine(-190f - i * 8f, y, -270f - i * 14f, y, line);
+                canvas.drawLine(190f + i * 8f, y, 270f + i * 14f, y, line);
             }
         }
-        // Rear wheel.
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(24f);
-        paint.setColor(0xff161b1f);
-        canvas.drawCircle(0f, -82f, 77f, paint);
-        paint.setStrokeWidth(8f);
-        paint.setColor(0xffb8c3c9);
-        canvas.drawCircle(0f, -82f, 60f, paint);
-        canvas.save();
-        canvas.translate(0f, -82f);
-        canvas.rotate((float) Math.toDegrees(wheel) * 1.9f);
-        line.setColor(0xff8e9aa1);
-        line.setStrokeWidth(2.4f);
-        for (int i = 0; i < 8; i++) {
-            float angle = (float) (i * Math.PI / 4);
-            canvas.drawLine(0f, 0f, (float) Math.cos(angle) * 55f,
-                    (float) Math.sin(angle) * 55f, line);
-        }
-        paint.setStyle(Paint.Style.FILL);
-        paint.setColor(0xff39464d);
-        canvas.drawCircle(0f, 0f, 12f, paint);
-        canvas.restore();
-        paint.setStyle(Paint.Style.FILL);
-        // Frame.
-        paint.setColor(0xff2c7b73);
-        rect.set(-12f, -250f, 12f, -80f);
-        canvas.drawRoundRect(rect, 10f, 10f, paint);
-        line.setColor(0xff3fa99d);
-        line.setStrokeWidth(13f);
-        line.setStrokeCap(Paint.Cap.ROUND);
-        canvas.drawLine(0f, -240f, -58f, -120f, line);
-        canvas.drawLine(0f, -240f, 58f, -120f, line);
-        canvas.drawLine(-58f, -120f, 0f, -82f, line);
-        canvas.drawLine(58f, -120f, 0f, -82f, line);
-        // Pedals and feet.
-        line.setColor(0xffd8a052);
-        line.setStrokeWidth(15f);
-        canvas.drawLine(-35f, -118f, -48f, -92f, line);
-        canvas.drawLine(35f, -118f, 48f, -92f, line);
-        paint.setColor(0xff6d4024);
-        canvas.drawOval(-62f, -102f, -30f, -80f, paint);
-        canvas.drawOval(30f, -102f, 62f, -80f, paint);
-        // Seat.
-        paint.setColor(0xff171d22);
-        rect.set(-55f, -274f, 55f, -246f);
-        canvas.drawRoundRect(rect, 14f, 14f, paint);
-        // Bear torso.
-        paint.setColor(0xff9a5f35);
-        path.reset();
-        path.moveTo(-88f, -390f);
-        path.quadTo(-100f, -280f, -60f, -250f);
-        path.lineTo(60f, -250f);
-        path.quadTo(100f, -280f, 88f, -390f);
-        path.quadTo(0f, -440f, -88f, -390f);
-        path.close();
-        canvas.drawPath(path, paint);
-        paint.setColor(0xffb87b4a);
-        path.reset();
-        path.moveTo(-52f, -376f);
-        path.quadTo(-58f, -298f, -34f, -268f);
-        path.lineTo(34f, -268f);
-        path.quadTo(58f, -298f, 52f, -376f);
-        path.quadTo(0f, -402f, -52f, -376f);
-        path.close();
-        canvas.drawPath(path, paint);
-        // Reflective vest.
-        paint.setColor(0xffe3b34a);
-        path.reset();
-        path.moveTo(-72f, -370f);
-        path.lineTo(-58f, -290f);
-        path.lineTo(58f, -290f);
-        path.lineTo(72f, -370f);
-        path.quadTo(0f, -404f, -72f, -370f);
-        path.close();
-        canvas.drawPath(path, paint);
-        paint.setColor(0xfff6df9a);
-        canvas.drawRect(-62f, -344f, 62f, -330f, paint);
-        // Arms to handlebars.
-        line.setColor(0xff9a5f35);
-        line.setStrokeWidth(30f);
-        line.setStrokeCap(Paint.Cap.ROUND);
-        canvas.drawLine(-70f, -358f, -108f, -300f, line);
-        canvas.drawLine(70f, -358f, 108f, -300f, line);
-        paint.setColor(0xff6d4024);
-        canvas.drawCircle(-110f, -298f, 17f, paint);
-        canvas.drawCircle(110f, -298f, 17f, paint);
-        // Handlebar.
-        line.setColor(0xff20282d);
-        line.setStrokeWidth(12f);
-        canvas.drawLine(-128f, -300f, 128f, -300f, line);
-        paint.setColor(0xff151a1e);
-        rect.set(-144f, -310f, -112f, -292f);
-        canvas.drawRoundRect(rect, 8f, 8f, paint);
-        rect.set(112f, -310f, 144f, -292f);
-        canvas.drawRoundRect(rect, 8f, 8f, paint);
-        // Tail and rear light.
-        paint.setColor(0xff8a512b);
-        canvas.drawCircle(-76f, -286f, 22f, paint);
-        paint.setColor(brake ? 0xffff3b30 : 0xffb52720);
-        canvas.drawCircle(0f, -262f, 10f, paint);
-        if (brake) {
-            paint.setColor(0x55ff4b3b);
-            canvas.drawCircle(0f, -262f, 24f, paint);
-        }
-        // Head.
-        paint.setColor(0xff9a5f35);
-        canvas.drawCircle(0f, -492f, 78f, paint);
-        canvas.drawCircle(-63f, -554f, 31f, paint);
-        canvas.drawCircle(63f, -554f, 31f, paint);
-        paint.setColor(0xffb87b4a);
-        canvas.drawCircle(-63f, -554f, 17f, paint);
-        canvas.drawCircle(63f, -554f, 17f, paint);
-        // Helmet.
-        paint.setColor(0xff4fc9b8);
-        path.reset();
-        path.moveTo(-82f, -505f);
-        path.quadTo(-78f, -584f, 0f, -592f);
-        path.quadTo(78f, -584f, 82f, -505f);
-        path.quadTo(0f, -530f, -82f, -505f);
-        path.close();
-        canvas.drawPath(path, paint);
-        paint.setColor(0xffeaf7f2);
-        rect.set(-7f, -588f, 7f, -512f);
-        canvas.drawRect(rect, paint);
-        paint.setColor(0xff2e8f85);
-        rect.set(-84f, -510f, 84f, -498f);
-        canvas.drawRoundRect(rect, 5f, 5f, paint);
-        // Scarf.
-        paint.setColor(0xffe7b33d);
-        rect.set(-54f, -438f, 54f, -410f);
-        canvas.drawRoundRect(rect, 12f, 12f, paint);
-        path.reset();
-        if (boosting) {
-            path.moveTo(-50f, -430f);
-            path.quadTo(-130f, -470f, -200f, -438f);
-            path.lineTo(-192f, -420f);
-            path.quadTo(-120f, -440f, -52f, -410f);
-        } else {
-            path.moveTo(-50f, -432f);
-            path.quadTo(-105f, -452f, -142f, -420f);
-            path.lineTo(-134f, -404f);
-            path.quadTo(-96f, -424f, -52f, -412f);
-        }
-        path.close();
-        canvas.drawPath(path, paint);
-        // Ears highlight and helmet sheen.
-        paint.setColor(0x55ffffff);
-        canvas.drawOval(-62f, -584f, -8f, -552f, paint);
-        paint.setStyle(Paint.Style.FILL);
         canvas.restore();
     }
 
@@ -1599,7 +1492,7 @@ final class BearBikeRenderer {
         floaters.add(floater);
         if (combo >= 2) {
             Floater comboText = new Floater();
-            comboText.text = host.text(R.string.bear_bike_combo, combo);
+            comboText.text = host.text(R.string.bear_racer_combo, combo);
             comboText.x = playerScreenX;
             comboText.y = playerGroundY - 455f;
             comboText.life = comboText.maxLife = 1.2f;
@@ -1646,16 +1539,16 @@ final class BearBikeRenderer {
         ring.width = 7f;
         ring.color = GOLD;
         rings.add(ring);
-        postCallout(host.text(R.string.bear_bike_checkpoint, index), "", GOLD);
+        postCallout(host.text(R.string.bear_racer_checkpoint, index), "", GOLD);
     }
 
-    void fxZone(BearBikeBoard.Zone zone, boolean entered) {
-        if (zone == BearBikeBoard.Zone.TUNNEL) {
-            postCallout(host.text(entered ? R.string.bear_bike_zone_tunnel
-                    : R.string.bear_bike_zone_tunnel_exit), "", 0xffffc46a);
-        } else if (zone == BearBikeBoard.Zone.BRIDGE) {
-            postCallout(host.text(entered ? R.string.bear_bike_zone_bridge
-                    : R.string.bear_bike_zone_bridge_exit), "", 0xff9cdeff);
+    void fxZone(BearRacerBoard.Zone zone, boolean entered) {
+        if (zone == BearRacerBoard.Zone.TUNNEL) {
+            postCallout(host.text(entered ? R.string.bear_racer_zone_tunnel
+                    : R.string.bear_racer_zone_tunnel_exit), "", 0xffffc46a);
+        } else if (zone == BearRacerBoard.Zone.BRIDGE) {
+            postCallout(host.text(entered ? R.string.bear_racer_zone_bridge
+                    : R.string.bear_racer_zone_bridge_exit), "", 0xff9cdeff);
         }
     }
 
@@ -1684,8 +1577,8 @@ final class BearBikeRenderer {
         shake = .8f;
     }
 
-    void fxBell() {
-        bellPulse = 1f;
+    void fxHorn() {
+        hornPulse = 1f;
     }
 
     void fxTitleSelection() {
@@ -1748,7 +1641,7 @@ final class BearBikeRenderer {
         int level = board.level();
         // Level badge.
         panel(canvas, 34, 26, 506, 92, 22, alpha(PANEL, (int) (235 * alpha)), BORDER);
-        text(canvas, host.text(R.string.bear_bike_level_of, level + 1, LEVELS),
+        text(canvas, host.text(R.string.bear_racer_level_of, level + 1, LEVELS),
                 58, 66, 22, alpha(MUTED, (int) (255 * alpha)), true, Paint.Align.LEFT);
         text(canvas, host.levelName(level), 58, 102, 30,
                 alpha(TEXT, (int) (255 * alpha)), true, Paint.Align.LEFT);
@@ -1768,31 +1661,31 @@ final class BearBikeRenderer {
             paint.setColor(alpha(0xfff5f8ff, (int) (230 * alpha)));
             canvas.drawRect(mx - 1.5f, py - 5, mx + 1.5f, py + ph + 5, paint);
         }
-        text(canvas, host.text(R.string.bear_bike_distance_progress,
+        text(canvas, host.text(R.string.bear_racer_distance_progress,
                         Math.round(board.distance()), Math.round(board.goal())),
                 604, 100, 19, alpha(MUTED, (int) (255 * alpha)), false, Paint.Align.LEFT);
         // Score.
         panel(canvas, 1366, 26, 520, 92, 22, alpha(PANEL, (int) (235 * alpha)), BORDER);
-        text(canvas, host.text(R.string.bear_bike_score), 1392, 64, 19,
+        text(canvas, host.text(R.string.bear_racer_score), 1392, 64, 19,
                 alpha(MUTED, (int) (255 * alpha)), false, Paint.Align.LEFT);
         text(canvas, group(board.score()), 1392, 104, 34,
                 alpha(TEXT, (int) (255 * alpha)), true, Paint.Align.LEFT);
-        text(canvas, host.text(R.string.bear_bike_time), 1858, 52, 14,
+        text(canvas, host.text(R.string.bear_racer_time), 1858, 52, 14,
                 alpha(MUTED, (int) (225 * alpha)), false, Paint.Align.RIGHT);
         text(canvas, host.formatSeconds((int) board.time()), 1858, 80, 22,
                 alpha(TEXT, (int) (255 * alpha)), true, Paint.Align.RIGHT);
         if (board.combo() >= 2) {
-            text(canvas, host.text(R.string.bear_bike_combo, board.combo()),
+            text(canvas, host.text(R.string.bear_racer_combo, board.combo()),
                     1858, 103, 24, alpha(GOLD, (int) (255 * alpha)),
                     true, Paint.Align.RIGHT);
         }
         // Hearts and honey energy.
         panel(canvas, 34, 948, 620, 98, 22, alpha(PANEL, (int) (225 * alpha)), BORDER);
-        for (int i = 0; i < BearBikeBoard.MAX_HEARTS; i++) {
+        for (int i = 0; i < BearRacerBoard.MAX_HEARTS; i++) {
             drawHeart(canvas, 74 + i * 48, 986, 17,
                     i < board.hearts() ? CORAL : 0x55343a45);
         }
-        text(canvas, host.text(R.string.bear_bike_honey), 232, 986, 19,
+        text(canvas, host.text(R.string.bear_racer_honey), 232, 986, 19,
                 alpha(MUTED, (int) (255 * alpha)), false, Paint.Align.LEFT);
         paint.setColor(alpha(0xff2b3644, (int) (235 * alpha)));
         rect.set(292, 972, 536, 992);
@@ -1801,8 +1694,8 @@ final class BearBikeRenderer {
         rect.set(292, 972, 292 + 244 * board.energy(), 992);
         canvas.drawRoundRect(rect, 10, 10, paint);
         text(canvas, board.energy() > .55f
-                        ? host.text(R.string.bear_bike_boost_ready)
-                        : host.text(R.string.bear_bike_boost_charging),
+                        ? host.text(R.string.bear_racer_boost_ready)
+                        : host.text(R.string.bear_racer_boost_charging),
                 620, 992, 18, alpha(board.energy() > .55f ? MINT : MUTED,
                         (int) (255 * alpha)), true, Paint.Align.RIGHT);
         // Speedometer.
@@ -1817,29 +1710,29 @@ final class BearBikeRenderer {
                 (int) (255 * alpha)));
         canvas.drawArc(rect, 150f, 240f * speedFraction, false, paint);
         paint.setStyle(Paint.Style.FILL);
-        text(canvas, host.text(R.string.bear_bike_speed, Math.round(displaySpeed)),
+        text(canvas, host.text(R.string.bear_racer_speed, Math.round(displaySpeed)),
                 sx, sy + 4, 50, alpha(TEXT, (int) (255 * alpha)), true, Paint.Align.CENTER);
-        text(canvas, host.text(R.string.bear_bike_kmh), sx, sy + 38, 18,
+        text(canvas, host.text(R.string.bear_racer_kmh), sx, sy + 38, 18,
                 alpha(MUTED, (int) (255 * alpha)), false, Paint.Align.CENTER);
         // Wind and road warnings.
-        if (Math.abs(board.wind()) > .15f && board.zone() != BearBikeBoard.Zone.TUNNEL) {
+        if (Math.abs(board.wind()) > .15f && board.zone() != BearRacerBoard.Zone.TUNNEL) {
             text(canvas, host.text(board.wind() < 0
-                            ? R.string.bear_bike_wind_left : R.string.bear_bike_wind_right),
+                            ? R.string.bear_racer_wind_left : R.string.bear_racer_wind_right),
                     W / 2f, 176, 26, alpha(0xff9cdeff, (int) (245 * alpha)),
                     true, Paint.Align.CENTER);
         }
         if (board.offroad() && host.phase() == 1) {
-            text(canvas, host.text(R.string.bear_bike_offroad), W / 2f, 884, 26,
+            text(canvas, host.text(R.string.bear_racer_offroad), W / 2f, 884, 26,
                     alpha(CORAL, (int) (250 * alpha)), true, Paint.Align.CENTER);
         }
         float remaining = board.goal() - board.distance();
         if (remaining > 0f && remaining < 160f) {
-            text(canvas, host.text(R.string.bear_bike_last_meters,
+            text(canvas, host.text(R.string.bear_racer_last_meters,
                             Math.round(remaining)), W / 2f, 218, 24,
                     alpha(GOLD, (int) (245 * alpha)), true, Paint.Align.CENTER);
         }
         if (host.intro() <= 0f) {
-            text(canvas, host.text(R.string.bear_bike_controls_play), W / 2f, 1040,
+            text(canvas, host.text(R.string.bear_racer_controls_play), W / 2f, 1040,
                     17, alpha(0xccd8e2ee, (int) (235 * alpha)), false, Paint.Align.CENTER);
         }
     }
@@ -1890,14 +1783,14 @@ final class BearBikeRenderer {
         paint.setColor(alpha(ACCENT[level], (int) (230 * fade)));
         canvas.drawRoundRect(rect, 28, 28, paint);
         paint.setStyle(Paint.Style.FILL);
-        text(canvas, host.text(R.string.bear_bike_level_start, level + 1,
+        text(canvas, host.text(R.string.bear_racer_level_start, level + 1,
                         host.levelName(level)), W / 2f, H * .32f + 62 - rise,
                 40, alpha(TEXT, (int) (255 * fade)), true, Paint.Align.CENTER);
-        text(canvas, host.text(R.string.bear_bike_level_start_sub,
+        text(canvas, host.text(R.string.bear_racer_level_start_sub,
                         Math.round(board.goal()), host.levelSubtitle(level)),
                 W / 2f, H * .32f + 110 - rise, 22,
                 alpha(MUTED, (int) (255 * fade)), false, Paint.Align.CENTER);
-        text(canvas, host.text(R.string.bear_bike_controls_ready),
+        text(canvas, host.text(R.string.bear_racer_controls_ready),
                 W / 2f, H * .32f + 158 - rise, 18,
                 alpha(ACCENT[level], (int) (240 * fade)), true, Paint.Align.CENTER);
     }
@@ -1914,16 +1807,16 @@ final class BearBikeRenderer {
         canvas.drawCircle(330, 190, 640, paint);
         paint.setShader(null);
         drawBearBadge(canvas, 134, 148);
-        text(canvas, host.text(R.string.bear_bike_english), 220, 118, 19,
+        text(canvas, host.text(R.string.bear_racer_english), 220, 118, 19,
                 0xccffd166, true, Paint.Align.LEFT);
-        text(canvas, host.text(R.string.bear_bike_title), 218, 202, 74,
+        text(canvas, host.text(R.string.bear_racer_title), 218, 202, 74,
                 TEXT, true, Paint.Align.LEFT);
-        text(canvas, host.text(R.string.bear_bike_subtitle), 222, 248, 25,
+        text(canvas, host.text(R.string.bear_racer_subtitle), 222, 248, 25,
                 0xd8e4edf5, false, Paint.Align.LEFT);
-        String progress = host.campaignComplete() ? host.text(R.string.bear_bike_all_cleared)
-                : host.text(R.string.bear_bike_unlocked, host.unlockedLevels());
+        String progress = host.campaignComplete() ? host.text(R.string.bear_racer_all_cleared)
+                : host.text(R.string.bear_racer_unlocked, host.unlockedLevels());
         text(canvas, progress, 1836, 96, 24, GOLD, true, Paint.Align.RIGHT);
-        text(canvas, host.text(R.string.bear_bike_press_start), 1836, 132, 18,
+        text(canvas, host.text(R.string.bear_racer_press_start), 1836, 132, 18,
                 0xccd8e2ee, false, Paint.Align.RIGHT);
 
         float cardW = 398, cardH = 452, gap = 22;
@@ -1961,7 +1854,7 @@ final class BearBikeRenderer {
                 canvas.drawRoundRect(rect, 16, 16, paint);
                 drawLock(canvas, x + cardW / 2f, artY + artH / 2f, 38);
             }
-            text(canvas, host.text(R.string.bear_bike_level_badge, i + 1),
+            text(canvas, host.text(R.string.bear_racer_level_badge, i + 1),
                     x + 24, y + 262, 18, selectedCard ? GOLD : MUTED, true,
                     Paint.Align.LEFT);
             text(canvas, host.levelName(i), x + 24, y + 304, 30,
@@ -1970,19 +1863,19 @@ final class BearBikeRenderer {
                     ACCENT[i], false, Paint.Align.RIGHT);
             drawWrapped(canvas, host.levelSubtitle(i), x + 24, y + 338,
                     cardW - 48, 19, unlocked ? 0xd8c6d3e0 : 0x8897a5b5, 2, 24);
-            text(canvas, host.text(R.string.bear_bike_level_distance,
-                            Math.round(BearBikeBoard.goal(i))),
+            text(canvas, host.text(R.string.bear_racer_level_distance,
+                            Math.round(BearRacerBoard.goal(i))),
                     x + 24, y + 406, 17, MUTED, false, Paint.Align.LEFT);
             if (host.bestScore(i) >= 0) {
-                text(canvas, host.text(R.string.bear_bike_best_line,
+                text(canvas, host.text(R.string.bear_racer_best_line,
                                 host.bestScore(i), host.formatSeconds(host.bestSeconds(i))),
                         x + cardW - 24, y + 406, 17, GOLD, true, Paint.Align.RIGHT);
             } else if (unlocked) {
-                text(canvas, host.text(R.string.bear_bike_no_record),
+                text(canvas, host.text(R.string.bear_racer_no_record),
                         x + cardW - 24, y + 406, 16, 0x99aab7c5, false,
                         Paint.Align.RIGHT);
             } else {
-                text(canvas, host.text(R.string.bear_bike_locked_hint, i),
+                text(canvas, host.text(R.string.bear_racer_locked_hint, i),
                         x + cardW - 24, y + 406, 16, 0xcc9fb0c0, false,
                         Paint.Align.RIGHT);
             }
@@ -1990,13 +1883,13 @@ final class BearBikeRenderer {
                 drawStamp(canvas, x + cardW - 52, y + 54);
             }
         }
-        text(canvas, host.text(R.string.bear_bike_press_start), W / 2f, 882, 25,
+        text(canvas, host.text(R.string.bear_racer_press_start), W / 2f, 882, 25,
                 GOLD, true, Paint.Align.CENTER);
-        text(canvas, host.text(R.string.bear_bike_controls_title), W / 2f, 944, 20,
+        text(canvas, host.text(R.string.bear_racer_controls_title), W / 2f, 944, 20,
                 0xccd8e2ee, false, Paint.Align.CENTER);
-        text(canvas, host.text(R.string.bear_bike_controls_ready), W / 2f, 998, 17,
+        text(canvas, host.text(R.string.bear_racer_controls_ready), W / 2f, 998, 17,
                 0x99b6c5d5, false, Paint.Align.CENTER);
-        text(canvas, host.text(R.string.bear_bike_photo_credit), W / 2f, 1048, 12,
+        text(canvas, host.text(R.string.bear_racer_photo_credit), W / 2f, 1048, 12,
                 0x88aab8c8, false, Paint.Align.CENTER);
     }
 
@@ -2099,48 +1992,48 @@ final class BearBikeRenderer {
                 Paint.Align.LEFT);
         String title;
         if (completed && host.campaignComplete() && level == LEVELS - 1) {
-            title = host.text(R.string.bear_bike_result_all);
+            title = host.text(R.string.bear_racer_result_all);
         } else if (completed) {
-            title = host.text(R.string.bear_bike_result_clear, level + 1);
+            title = host.text(R.string.bear_racer_result_clear, level + 1);
         } else {
-            title = host.text(R.string.bear_bike_result_fail);
+            title = host.text(R.string.bear_racer_result_fail);
         }
         text(canvas, title, lpX + 38, lpY + 118, 44,
                 alpha(TEXT, (int) (255 * reveal)), true, Paint.Align.LEFT);
         String sub = completed
                 ? (host.campaignComplete() && level == LEVELS - 1
-                ? host.text(R.string.bear_bike_result_all_sub)
+                ? host.text(R.string.bear_racer_result_all_sub)
                 : host.levelName(level))
-                : host.text(R.string.bear_bike_result_fail_sub,
+                : host.text(R.string.bear_racer_result_fail_sub,
                 Math.max(0, Math.round(board.goal() - board.distance())));
         text(canvas, sub, lpX + 38, lpY + 160, 21,
                 alpha(MUTED, (int) (255 * reveal)), false, Paint.Align.LEFT);
         // Score hero.
-        text(canvas, host.text(R.string.bear_bike_result_score), lpX + 38, lpY + 236, 19,
+        text(canvas, host.text(R.string.bear_racer_result_score), lpX + 38, lpY + 236, 19,
                 alpha(MUTED, (int) (255 * reveal)), false, Paint.Align.LEFT);
         text(canvas, group(board.score()), lpX + 38, lpY + 302, 66,
                 alpha(GOLD, (int) (255 * reveal)), true, Paint.Align.LEFT);
         String rank = host.currentRank() > 0
-                ? host.text(R.string.bear_bike_rank_value, host.currentRank())
-                : host.text(R.string.bear_bike_rank_none);
+                ? host.text(R.string.bear_racer_rank_value, host.currentRank())
+                : host.text(R.string.bear_racer_rank_none);
         text(canvas, rank, lpX + lpW - 38, lpY + 292, 26,
                 alpha(host.currentRank() == 1 ? MINT : TEXT, (int) (255 * reveal)), true,
                 Paint.Align.RIGHT);
         if (host.newBest()) {
-            text(canvas, host.text(R.string.bear_bike_new_best), lpX + lpW - 38,
+            text(canvas, host.text(R.string.bear_racer_new_best), lpX + lpW - 38,
                     lpY + 326, 20, alpha(MINT, (int) (255 * reveal)), true,
                     Paint.Align.RIGHT);
         }
         // Stats grid.
         String[][] stats = {
-                {host.text(R.string.bear_bike_result_time),
+                {host.text(R.string.bear_racer_result_time),
                         host.formatSeconds(Math.max(1, (int) Math.ceil(board.time())))},
-                {host.text(R.string.bear_bike_result_distance),
+                {host.text(R.string.bear_racer_result_distance),
                         Math.round(board.distance()) + " m"},
-                {host.text(R.string.bear_bike_result_honey), String.valueOf(board.honey())},
-                {host.text(R.string.bear_bike_result_crash), String.valueOf(board.crashes())},
-                {host.text(R.string.bear_bike_result_hearts), String.valueOf(board.hearts())},
-                {host.text(R.string.bear_bike_result_rank), rank}
+                {host.text(R.string.bear_racer_result_honey), String.valueOf(board.honey())},
+                {host.text(R.string.bear_racer_result_crash), String.valueOf(board.crashes())},
+                {host.text(R.string.bear_racer_result_hearts), String.valueOf(board.hearts())},
+                {host.text(R.string.bear_racer_result_rank), rank}
         };
         for (int i = 0; i < stats.length; i++) {
             float sx = lpX + 38 + (i % 3) * 230f;
@@ -2155,22 +2048,22 @@ final class BearBikeRenderer {
         // Next level / status line.
         String status;
         if (!completed) {
-            status = host.text(R.string.bear_bike_result_retry_hint);
+            status = host.text(R.string.bear_racer_result_retry_hint);
         } else if (level < LEVELS - 1) {
-            status = host.text(R.string.bear_bike_unlocked_next, level + 2);
+            status = host.text(R.string.bear_racer_unlocked_next, level + 2);
         } else {
-            status = host.text(R.string.bear_bike_result_all_sub);
+            status = host.text(R.string.bear_racer_result_all_sub);
         }
         text(canvas, status, lpX + 38, lpY + 588, 19,
                 alpha(completed ? MINT : MUTED, (int) (255 * reveal)), true,
                 Paint.Align.LEFT);
         if (!host.resultRowCleared()) {
-            text(canvas, host.stored() ? host.text(R.string.bear_bike_result_saved)
-                            : host.text(R.string.bear_bike_result_unstored),
+            text(canvas, host.stored() ? host.text(R.string.bear_racer_result_saved)
+                            : host.text(R.string.bear_racer_result_unstored),
                     lpX + 38, lpY + 616, 16, alpha(MUTED, (int) (220 * reveal)),
                     false, Paint.Align.LEFT);
         } else {
-            text(canvas, host.text(R.string.bear_bike_result_cleared),
+            text(canvas, host.text(R.string.bear_racer_result_cleared),
                     lpX + 38, lpY + 616, 16, alpha(MUTED, (int) (220 * reveal)),
                     false, Paint.Align.LEFT);
         }
@@ -2196,7 +2089,7 @@ final class BearBikeRenderer {
                     alpha(selected ? INK : TEXT, (int) (255 * reveal)), true,
                     Paint.Align.CENTER);
         }
-        text(canvas, host.text(R.string.bear_bike_rank_footer), x + width / 2f,
+        text(canvas, host.text(R.string.bear_racer_rank_footer), x + width / 2f,
                 y + 148, 16, alpha(MUTED, (int) (220 * reveal)), false,
                 Paint.Align.CENTER);
     }
@@ -2212,45 +2105,45 @@ final class BearBikeRenderer {
         int level = host.resultLevel();
         boolean next = host.resultCompleted() && level < LEVELS - 1;
         if (index == 0) {
-            if (next) return host.text(R.string.bear_bike_next_level);
+            if (next) return host.text(R.string.bear_racer_next_level);
             return host.text(host.resultCompleted()
-                    ? R.string.bear_bike_replay : R.string.bear_bike_retry);
+                    ? R.string.bear_racer_replay : R.string.bear_racer_retry);
         }
         if (index == 1) {
-            if (next) return host.text(R.string.bear_bike_replay);
-            return host.text(R.string.bear_bike_lobby);
+            if (next) return host.text(R.string.bear_racer_replay);
+            return host.text(R.string.bear_racer_lobby);
         }
         if (index == 2) {
-            if (next) return host.text(R.string.bear_bike_lobby);
-            return host.text(R.string.bear_bike_clear_scores);
+            if (next) return host.text(R.string.bear_racer_lobby);
+            return host.text(R.string.bear_racer_clear_scores);
         }
-        return host.text(R.string.bear_bike_clear_scores);
+        return host.text(R.string.bear_racer_clear_scores);
     }
 
     private void drawResultRanking(Canvas canvas, float x, float y, float w, float h,
             int level, float reveal) {
         panel(canvas, x, y, w, h, 26, alpha(0xee141d27, (int) (245 * reveal)),
                 0x66536b86);
-        text(canvas, host.text(R.string.bear_bike_ranking), x + 34, y + 52, 27,
+        text(canvas, host.text(R.string.bear_racer_ranking), x + 34, y + 52, 27,
                 alpha(TEXT, (int) (255 * reveal)), true, Paint.Align.LEFT);
         text(canvas, host.levelName(level), x + w - 34, y + 51, 18,
                 alpha(ACCENT[level], (int) (255 * reveal)), true, Paint.Align.RIGHT);
         float rowY = y + 92;
         float rowH = 44;
-        text(canvas, host.text(R.string.bear_bike_rank_header), x + 38, rowY + 25, 16,
+        text(canvas, host.text(R.string.bear_racer_rank_header), x + 38, rowY + 25, 16,
                 alpha(MUTED, (int) (230 * reveal)), false, Paint.Align.LEFT);
-        text(canvas, host.text(R.string.bear_bike_rank_score_header), x + 300, rowY + 25,
+        text(canvas, host.text(R.string.bear_racer_rank_score_header), x + 300, rowY + 25,
                 16, alpha(MUTED, (int) (230 * reveal)), false, Paint.Align.LEFT);
-        text(canvas, host.text(R.string.bear_bike_rank_time_header), x + 540, rowY + 25,
+        text(canvas, host.text(R.string.bear_racer_rank_time_header), x + 540, rowY + 25,
                 16, alpha(MUTED, (int) (230 * reveal)), false, Paint.Align.LEFT);
-        text(canvas, host.text(R.string.bear_bike_rank_honey_header), x + 740, rowY + 25,
+        text(canvas, host.text(R.string.bear_racer_rank_honey_header), x + 740, rowY + 25,
                 16, alpha(MUTED, (int) (230 * reveal)), false, Paint.Align.LEFT);
         line.setColor(alpha(0x66536b86, (int) (170 * reveal)));
         line.setStrokeWidth(1f);
         canvas.drawLine(x + 34, rowY + 34, x + w - 34, rowY + 34, line);
         List<Entry> ranking = host.ranking();
         if (ranking.isEmpty()) {
-            text(canvas, host.text(R.string.bear_bike_ranking_empty), x + w / 2f,
+            text(canvas, host.text(R.string.bear_racer_ranking_empty), x + w / 2f,
                     y + 280, 21, alpha(MUTED, (int) (240 * reveal)), false,
                     Paint.Align.CENTER);
             return;
@@ -2300,10 +2193,10 @@ final class BearBikeRenderer {
         text(canvas, String.valueOf(entry.honey), x + 740, y + 31, 19,
                 alpha(color, (int) (255 * reveal)), false, Paint.Align.LEFT);
         if (current) {
-            text(canvas, host.text(R.string.bear_bike_this_run), right - 20, y + 30, 16,
+            text(canvas, host.text(R.string.bear_racer_this_run), right - 20, y + 30, 16,
                     GOLD, true, Paint.Align.RIGHT);
         } else if (!entry.cleared) {
-            text(canvas, host.text(R.string.bear_bike_result_fail_short), right - 20,
+            text(canvas, host.text(R.string.bear_racer_result_fail_short), right - 20,
                     y + 30, 15, alpha(0xaa9fb0c0, (int) (220 * reveal)), false,
                     Paint.Align.RIGHT);
         }
@@ -2314,9 +2207,9 @@ final class BearBikeRenderer {
         float x = W / 2f - 390, y = H / 2f - 190, w = 780, h = 380;
         panel(canvas, x, y, w, h, 26, alpha(0xfa18222e, (int) (255 * reveal)),
                 0x99536b86);
-        text(canvas, host.text(R.string.bear_bike_clear_title), W / 2f, y + 72, 32,
+        text(canvas, host.text(R.string.bear_racer_clear_title), W / 2f, y + 72, 32,
                 TEXT, true, Paint.Align.CENTER);
-        drawWrapped(canvas, host.text(R.string.bear_bike_clear_body), W / 2f,
+        drawWrapped(canvas, host.text(R.string.bear_racer_clear_body), W / 2f,
                 y + 128, w - 90, 20, MUTED, 2, 30, Paint.Align.CENTER);
         float bw = 300, bh = 60;
         float bx = W / 2f - bw - 16;
@@ -2326,12 +2219,12 @@ final class BearBikeRenderer {
             paint.setColor(selected ? GOLD : 0xff26323f);
             rect.set(bx + i * (bw + 32), by, bx + i * (bw + 32) + bw, by + bh);
             canvas.drawRoundRect(rect, 14, 14, paint);
-            text(canvas, host.text(i == 0 ? R.string.bear_bike_clear_cancel
-                            : R.string.bear_bike_clear_yes),
+            text(canvas, host.text(i == 0 ? R.string.bear_racer_clear_cancel
+                            : R.string.bear_racer_clear_yes),
                     bx + i * (bw + 32) + bw / 2f, by + 38, 22,
                     selected ? INK : TEXT, true, Paint.Align.CENTER);
         }
-        text(canvas, host.text(R.string.bear_bike_clear_hint), W / 2f, y + h - 22, 16,
+        text(canvas, host.text(R.string.bear_racer_clear_hint), W / 2f, y + h - 22, 16,
                 MUTED, false, Paint.Align.CENTER);
     }
 

@@ -16,40 +16,40 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
-import tv.gamelobby.android.BearBikeScores.Entry;
+import tv.gamelobby.android.BearRacerScores.Entry;
 
-final class BearBikeGame implements GameSession, BearBikeBoard.Listener,
-        BearBikeRenderer.Host {
+final class BearRacerGame implements GameSession, BearRacerBoard.Listener,
+        BearRacerRenderer.Host {
     enum Phase { TITLE, PLAYING, RESULT }
 
     static final int[] TITLES = {
-            R.string.bear_bike_level_1,
-            R.string.bear_bike_level_2,
-            R.string.bear_bike_level_3,
-            R.string.bear_bike_level_4
+            R.string.bear_racer_level_1,
+            R.string.bear_racer_level_2,
+            R.string.bear_racer_level_3,
+            R.string.bear_racer_level_4
     };
     static final int[] SUBTITLES = {
-            R.string.bear_bike_level_1_sub,
-            R.string.bear_bike_level_2_sub,
-            R.string.bear_bike_level_3_sub,
-            R.string.bear_bike_level_4_sub
+            R.string.bear_racer_level_1_sub,
+            R.string.bear_racer_level_2_sub,
+            R.string.bear_racer_level_3_sub,
+            R.string.bear_racer_level_4_sub
     };
     static final int[] ENGLISH = {
-            R.string.bear_bike_level_1_en,
-            R.string.bear_bike_level_2_en,
-            R.string.bear_bike_level_3_en,
-            R.string.bear_bike_level_4_en
+            R.string.bear_racer_level_1_en,
+            R.string.bear_racer_level_2_en,
+            R.string.bear_racer_level_3_en,
+            R.string.bear_racer_level_4_en
     };
 
     private final TvUi ui;
-    private final BearBikeScores scores;
-    private final BearBikeProgress progress;
-    private final BearBikeBoard board;
-    private final BearBikeView view;
-    private final BearBikeSounds sounds = new BearBikeSounds();
+    private final BearRacerScores scores;
+    private final BearRacerProgress progress;
+    private final BearRacerBoard board;
+    private final BearRacerView view;
+    private final BearRacerSounds sounds = new BearRacerSounds();
     private final ArrayList<Entry> ranking = new ArrayList<>();
-    private final int[] bestScoreCache = new int[BearBikeBoard.LEVEL_COUNT];
-    private final int[] bestSecondsCache = new int[BearBikeBoard.LEVEL_COUNT];
+    private final int[] bestScoreCache = new int[BearRacerBoard.LEVEL_COUNT];
+    private final int[] bestSecondsCache = new int[BearRacerBoard.LEVEL_COUNT];
     private final InputManager inputManager;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final InputManager.InputDeviceListener inputListener =
@@ -90,14 +90,14 @@ final class BearBikeGame implements GameSession, BearBikeBoard.Listener,
     private long resultShownAt;
     private Runnable exitHandler;
 
-    BearBikeGame(TvUi ui, Bundle state) {
+    BearRacerGame(TvUi ui, Bundle state) {
         this.ui = ui;
-        scores = new BearBikeScores(ui.context);
-        progress = new BearBikeProgress(ui.context);
-        board = new BearBikeBoard(this);
+        scores = new BearRacerScores(ui.context);
+        progress = new BearRacerProgress(ui.context);
+        board = new BearRacerBoard(this);
         selectedLevel = progress.lastLevel();
         inputManager = (InputManager) ui.context.getSystemService(Context.INPUT_SERVICE);
-        view = new BearBikeView(ui.context, board, this);
+        view = new BearRacerView(ui.context, board, this);
         view.setFocusable(true);
         view.setFocusableInTouchMode(true);
         view.setOnKeyListener(this::onSecondaryKey);
@@ -167,7 +167,7 @@ final class BearBikeGame implements GameSession, BearBikeBoard.Listener,
     }
 
     private void restore(Bundle state) {
-        selectedLevel = Math.max(0, Math.min(BearBikeBoard.LEVEL_COUNT - 1,
+        selectedLevel = Math.max(0, Math.min(BearRacerBoard.LEVEL_COUNT - 1,
                 state.getInt("selectedLevel", progress.lastLevel())));
         try {
             phase = Phase.valueOf(state.getString("phase", Phase.TITLE.name()));
@@ -192,7 +192,7 @@ final class BearBikeGame implements GameSession, BearBikeBoard.Listener,
             newBest = state.getBoolean("newBest", false);
             resultRowCleared = state.getBoolean("resultRowCleared", false);
             resultCompleted = state.getBoolean("resultCompleted",
-                    board.mode() == BearBikeBoard.Mode.CLEAR);
+                    board.mode() == BearRacerBoard.Mode.CLEAR);
             selectedLevel = board.level();
             refreshRanking();
             if (phase == Phase.RESULT && !resultRowCleared) {
@@ -321,8 +321,8 @@ final class BearBikeGame implements GameSession, BearBikeBoard.Listener,
             int step = direction == MazeBoard.Direction.LEFT ? -1
                     : direction == MazeBoard.Direction.RIGHT ? 1 : 0;
             if (step != 0) {
-                selectedLevel = (selectedLevel + step + BearBikeBoard.LEVEL_COUNT)
-                        % BearBikeBoard.LEVEL_COUNT;
+                selectedLevel = (selectedLevel + step + BearRacerBoard.LEVEL_COUNT)
+                        % BearRacerBoard.LEVEL_COUNT;
                 sounds.playMove();
                 view.fxTitleSelection();
             }
@@ -363,13 +363,13 @@ final class BearBikeGame implements GameSession, BearBikeBoard.Listener,
             if (progress.isUnlocked(selectedLevel)) {
                 startLevel(selectedLevel);
             } else {
-                sounds.play(BearBikeSounds.Cue.MOVE);
+                sounds.play(BearRacerSounds.Cue.MOVE);
             }
         } else if (phase == Phase.PLAYING) {
-            sounds.play(BearBikeSounds.Cue.BELL);
-            view.fxBell();
+            sounds.play(BearRacerSounds.Cue.HORN);
+            view.fxHorn();
         } else if (phase == Phase.RESULT) {
-            if (SystemClock.uptimeMillis() - resultShownAt < 650) return;
+            if (SystemClock.uptimeMillis() - resultShownAt < 700) return;
             activateResult();
         }
     }
@@ -377,7 +377,7 @@ final class BearBikeGame implements GameSession, BearBikeBoard.Listener,
     private int actionCount() {
         if (phase != Phase.RESULT) return 0;
         int count = 2;
-        if (resultCompleted && selectedLevel < BearBikeBoard.LEVEL_COUNT - 1) count++;
+        if (resultCompleted && selectedLevel < BearRacerBoard.LEVEL_COUNT - 1) count++;
         boolean hasRanking = !ranking.isEmpty();
         if (hasRanking && !resultRowCleared) count++;
         return count;
@@ -393,7 +393,7 @@ final class BearBikeGame implements GameSession, BearBikeBoard.Listener,
             return;
         }
         boolean hasNext = resultCompleted
-                && selectedLevel < BearBikeBoard.LEVEL_COUNT - 1;
+                && selectedLevel < BearRacerBoard.LEVEL_COUNT - 1;
         int action = selectedAction;
         if (action == 0) {
             if (hasNext) {
@@ -452,7 +452,7 @@ final class BearBikeGame implements GameSession, BearBikeBoard.Listener,
         refreshRanking();
         lastBoosting = false;
         sounds.duckMusic(false);
-        sounds.play(BearBikeSounds.Cue.SELECT);
+        sounds.play(BearRacerSounds.Cue.SELECT);
         view.resetEffects();
         view.requestFocus();
     }
@@ -476,7 +476,7 @@ final class BearBikeGame implements GameSession, BearBikeBoard.Listener,
 
     private void refreshRanking() {
         List<Entry> all = scores.read();
-        for (int level = 0; level < BearBikeBoard.LEVEL_COUNT; level++) {
+        for (int level = 0; level < BearRacerBoard.LEVEL_COUNT; level++) {
             Entry best = null;
             for (Entry entry : all) {
                 if (entry.level == level) {
@@ -538,7 +538,7 @@ final class BearBikeGame implements GameSession, BearBikeBoard.Listener,
             }
             boolean boosting = board.boosting();
             if (boosting != lastBoosting) {
-                if (boosting) sounds.play(BearBikeSounds.Cue.BOOST);
+                if (boosting) sounds.play(BearRacerSounds.Cue.BOOST);
                 lastBoosting = boosting;
             }
         } else {
@@ -554,25 +554,25 @@ final class BearBikeGame implements GameSession, BearBikeBoard.Listener,
     }
 
     @Override public void onCrash(int heartsLeft) {
-        sounds.play(BearBikeSounds.Cue.CRASH);
+        sounds.play(BearRacerSounds.Cue.CRASH);
         view.fxCrash(heartsLeft);
     }
 
     @Override public void onCheckpoint(int index) {
-        sounds.play(BearBikeSounds.Cue.CHECKPOINT);
+        sounds.play(BearRacerSounds.Cue.CHECKPOINT);
         view.fxCheckpoint(index);
     }
 
-    @Override public void onZone(BearBikeBoard.Zone zone, boolean entered) {
-        if (zone == BearBikeBoard.Zone.TUNNEL && entered) {
-            sounds.play(BearBikeSounds.Cue.TUNNEL);
+    @Override public void onZone(BearRacerBoard.Zone zone, boolean entered) {
+        if (zone == BearRacerBoard.Zone.TUNNEL && entered) {
+            sounds.play(BearRacerSounds.Cue.TUNNEL);
         }
         view.fxZone(zone, entered);
     }
 
     @Override public void onFinish() {
         resultCompleted = true;
-        sounds.play(BearBikeSounds.Cue.CLEAR);
+        sounds.play(BearRacerSounds.Cue.CLEAR);
         sounds.duckMusic(true);
         progress.complete(selectedLevel);
         recordRun();
@@ -589,7 +589,7 @@ final class BearBikeGame implements GameSession, BearBikeBoard.Listener,
 
     @Override public void onFailed() {
         resultCompleted = false;
-        sounds.play(BearBikeSounds.Cue.FAIL);
+        sounds.play(BearRacerSounds.Cue.FAIL);
         sounds.duckMusic(true);
         recordRun();
         phase = Phase.RESULT;
@@ -611,7 +611,7 @@ final class BearBikeGame implements GameSession, BearBikeBoard.Listener,
         return ui.context.getString(id, args);
     }
 
-    @Override public BearBikeBoard board() { return board; }
+    @Override public BearRacerBoard board() { return board; }
     @Override public int phase() {
         return phase == Phase.TITLE ? 0 : phase == Phase.PLAYING ? 1 : 2;
     }

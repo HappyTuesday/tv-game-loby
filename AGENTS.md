@@ -28,7 +28,7 @@
 | 新霓虹俄罗斯方块 | `TetrisBoard` | `TetrisGame`、`TetrisScores`、`TetrisSounds` | `TetrisView`、`TetrisRenderer` |
 | 拼图乐园 | `PuzzleBoard` | `PuzzleGame`、`PuzzleRecords`、`PuzzleSounds`、`PuzzleCatalog` | `PuzzleView`、`PuzzleRenderer` |
 | 贪吃蛇乐园 | `SnakeBoard` | `SnakeGame`、`SnakeScores`、`SnakeSounds` | `SnakeView`、`SnakeRenderer` |
-| 小熊骑车 | `BearBikeBoard` | `BearBikeGame`、`BearBikeScores`、`BearBikeProgress`、`BearBikeSounds` | `BearBikeView`、`BearBikeRenderer` |
+| 小熊赛车 | `BearRacerBoard` | `BearRacerGame`、`BearRacerScores`、`BearRacerProgress`、`BearRacerSounds` | `BearRacerView`、`BearRacerRenderer` |
 
 - 运行 `./gradlew :app:assembleDebug :app:lintDebug`，在 `app/build/outputs/apk/debug/` 获取调试签名 APK。0.1.2 更换应用 ID，会作为独立应用安装；后续需要覆盖安装时，沿用应用 ID 和签名，并递增 `versionCode`。
 
@@ -127,7 +127,7 @@ rm -rf /tmp/snake-check
 - **卡片状态。** 普通卡片为深色面板和细边；右侧详情当前对应的卡片使用薄荷绿描边；遥控器焦点所在卡片使用金色 2 dp 描边和更亮的底色。焦点移到卡片上时右侧详情立即同步，不需要先按确定。
 - **焦点路径。** 默认焦点仍在「开始游戏」。卡片网格内左右换列、上下换行，完整行的边缘按键停在原卡片，不完整最后一行按 DOWN 落到下一行最后一张卡片；第一行向上到「遥控器与设备」，最右列向右到「开始游戏」。「遥控器与设备」向下回「开始游戏」、向左回当前卡片；「开始游戏」向左回到当前卡片、向上回到标题栏。卡片与按钮都使用大厅统一的确定键松开触发；在卡片上按确定直接打开该游戏。回到大厅时恢复进入游戏前的卡片或按钮，Activity 重建后仍保留选中的游戏和焦点；恢复第 8 款后的卡片时自动滚动到该卡片。
 - **尺寸与清晰度。** 大厅使用标准 View 和 dp 布局，预览图是矢量 drawable 或离线渲染位图；4K 显示配 1080p 界面时由系统按窗口分辨率合成，不涉及自绘 4K 缓冲区。
-- **已验证。** 1080p 与 4K 配 1080p 界面下前六张卡片按 3 × 2 全部可见，第七、八款向下滚动，右侧 312 dp 详情面板无重叠、无横向滚动；默认焦点、卡片网格四向、回大厅焦点恢复、Activity 重建、使用频率排序和 1.3 倍字体均通过。临时第 7 张卡片验证过「· 向下查看」、滚动和重建后自动滚动；加入第八款「小熊骑车」后复验了滚动、焦点和详情面板。静态大厅 PSS 约 40 MB。
+- **已验证。** 1080p 与 4K 配 1080p 界面下前六张卡片按 3 × 2 全部可见，第七、八款向下滚动，右侧 312 dp 详情面板无重叠、无横向滚动；默认焦点、卡片网格四向、回大厅焦点恢复、Activity 重建、使用频率排序和 1.3 倍字体均通过。临时第 7 张卡片验证过「· 向下查看」、滚动和重建后自动滚动；加入第八款「小熊赛车」后复验了滚动、焦点和详情面板。静态大厅 PSS 约 40 MB。
 
 ## 游戏目录
 
@@ -142,7 +142,7 @@ rm -rf /tmp/snake-check
 | `tetris-neon` | 新霓虹俄罗斯方块 | 10 × 20 标准方块，标准 / 疾风模式 | [tetris-neon.md](docs/games/tetris-neon.md) |
 | `puzzle-park` | 拼图乐园 | 两个场景 14 关，交换式拼图，四档难度 | [puzzle-park.md](docs/games/puzzle-park.md) |
 | `snake-garden` | 贪吃蛇乐园 | 8 关逐关吃点心，蓝莓护盾，动物只咬蛇头，数学题复活 | [snake-garden.md](docs/games/snake-garden.md) |
-| `bear-bike` | 小熊骑车 | 四关四地图，真实照片背景，3D 小熊骑车躲障碍、收蜂蜜、过桥穿隧道 | [bear-bike.md](docs/games/bear-bike.md) |
+| `bear-racer` | 小熊赛车 | 四关四地图，真实照片背景，3D 小熊赛车躲障碍、收蜂蜜、过桥穿隧道 | [bear-racer.md](docs/games/bear-racer.md) |
 
 ## 变更纪律
 

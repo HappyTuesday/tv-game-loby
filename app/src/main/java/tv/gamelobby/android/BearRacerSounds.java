@@ -7,19 +7,19 @@ import android.media.SoundPool;
 import android.os.SystemClock;
 
 /** Original synthesized road-trip effects and a looping acoustic bed. */
-final class BearBikeSounds {
+final class BearRacerSounds {
     enum Cue {
-        MOVE(R.raw.bear_bike_move, .18f),
-        SELECT(R.raw.bear_bike_select, .30f),
-        BELL(R.raw.bear_bike_bell, .34f),
-        HONEY(R.raw.bear_bike_honey, .42f),
-        COMBO(R.raw.bear_bike_combo, .44f),
-        CHECKPOINT(R.raw.bear_bike_checkpoint, .46f),
-        CRASH(R.raw.bear_bike_crash, .52f),
-        BOOST(R.raw.bear_bike_boost, .38f),
-        TUNNEL(R.raw.bear_bike_tunnel, .34f),
-        CLEAR(R.raw.bear_bike_clear, .48f),
-        FAIL(R.raw.bear_bike_fail, .46f);
+        MOVE(R.raw.bear_racer_move, .18f),
+        SELECT(R.raw.bear_racer_select, .30f),
+        HORN(R.raw.bear_racer_horn, .30f),
+        HONEY(R.raw.bear_racer_honey, .42f),
+        COMBO(R.raw.bear_racer_combo, .44f),
+        CHECKPOINT(R.raw.bear_racer_checkpoint, .46f),
+        CRASH(R.raw.bear_racer_crash, .52f),
+        BOOST(R.raw.bear_racer_boost, .38f),
+        TUNNEL(R.raw.bear_racer_tunnel, .34f),
+        CLEAR(R.raw.bear_racer_clear, .48f),
+        FAIL(R.raw.bear_racer_fail, .46f);
 
         final int resource;
         final float gain;
@@ -46,7 +46,7 @@ final class BearBikeSounds {
             ids[cue.ordinal()] = pool.load(context, cue.resource, 1);
         }
         try {
-            music = MediaPlayer.create(context, R.raw.bear_bike_music);
+            music = MediaPlayer.create(context, R.raw.bear_racer_music);
             if (music != null) {
                 music.setLooping(true);
                 music.setVolume(.22f, .22f);

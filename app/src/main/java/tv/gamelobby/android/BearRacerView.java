@@ -18,9 +18,9 @@ import android.widget.FrameLayout;
  * API 25 devices use the regular View drawing path.
  */
 @SuppressLint("ViewConstructor")
-final class BearBikeView extends FrameLayout implements SurfaceHolder.Callback {
-    private final BearBikeGame game;
-    private final BearBikeRenderer renderer;
+final class BearRacerView extends FrameLayout implements SurfaceHolder.Callback {
+    private final BearRacerGame game;
+    private final BearRacerRenderer renderer;
     private final Choreographer choreographer = Choreographer.getInstance();
     private final Choreographer.FrameCallback nextFrame = this::onFrame;
 
@@ -31,10 +31,10 @@ final class BearBikeView extends FrameLayout implements SurfaceHolder.Callback {
     private int frames;
     private int fallbackWidth, fallbackHeight;
 
-    BearBikeView(Context context, BearBikeBoard board, BearBikeGame game) {
+    BearRacerView(Context context, BearRacerBoard board, BearRacerGame game) {
         super(context);
         this.game = game;
-        renderer = new BearBikeRenderer(context, game, board);
+        renderer = new BearRacerRenderer(context, game, board);
         setBackgroundColor(0xff141922);
         setWillNotDraw(false);
         setFocusable(true);
@@ -74,7 +74,7 @@ final class BearBikeView extends FrameLayout implements SurfaceHolder.Callback {
         renderer.fxCheckpoint(index);
     }
 
-    void fxZone(BearBikeBoard.Zone zone, boolean entered) {
+    void fxZone(BearRacerBoard.Zone zone, boolean entered) {
         renderer.fxZone(zone, entered);
     }
 
@@ -86,8 +86,8 @@ final class BearBikeView extends FrameLayout implements SurfaceHolder.Callback {
         renderer.fxFail();
     }
 
-    void fxBell() {
-        renderer.fxBell();
+    void fxHorn() {
+        renderer.fxHorn();
     }
 
     void fxTitleSelection() {
@@ -161,7 +161,7 @@ final class BearBikeView extends FrameLayout implements SurfaceHolder.Callback {
 
     @Override public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
         if (hdLayer != null && holder == hdLayer.getHolder()) {
-            RemoteDiagnostics.recordBearBikeSize(getWidth(), getHeight(), width, height);
+            RemoteDiagnostics.recordBearRacerSize(getWidth(), getHeight(), width, height);
             drawSurface();
         }
     }
@@ -232,7 +232,7 @@ final class BearBikeView extends FrameLayout implements SurfaceHolder.Callback {
         if (width != fallbackWidth || height != fallbackHeight) {
             fallbackWidth = width;
             fallbackHeight = height;
-            RemoteDiagnostics.recordBearBikeSize(width, height, width, height);
+            RemoteDiagnostics.recordBearRacerSize(width, height, width, height);
         }
         renderer.draw(canvas, width, height);
     }
