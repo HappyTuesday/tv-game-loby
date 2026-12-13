@@ -7,3 +7,6 @@ local.properties
 
 __pycache__/
 *.pyc
+
+# APKs are distributed through GitHub Releases, not committed.
+dist/*.apk
