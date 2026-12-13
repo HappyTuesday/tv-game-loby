@@ -72,6 +72,10 @@ final class PuzzleView extends FrameLayout implements SurfaceHolder.Callback {
         return renderer.describe();
     }
 
+    Bitmap referenceBitmap() {
+        return renderer.referenceImage();
+    }
+
     void release() {
         stop();
         renderer.release();

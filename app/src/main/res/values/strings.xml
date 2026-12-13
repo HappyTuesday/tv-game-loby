@@ -229,6 +229,10 @@
     <string name="puzzle_control_move">方向键 / 左摇杆　移动</string>
     <string name="puzzle_control_swap">确定 / A　选中 / 交换</string>
     <string name="puzzle_control_pause">返回 / B　暂停</string>
+    <string name="puzzle_control_reference">长按确定 / X　放大参考图</string>
+    <string name="puzzle_reference_title">参考图</string>
+    <string name="puzzle_reference_close">关闭参考图</string>
+    <string name="puzzle_reference_hint">确定键关闭 · 返回键暂停</string>
     <string name="puzzle_elapsed">本局用时</string>
     <string name="puzzle_placed">已归位</string>
     <string name="puzzle_placed_value">%1$d / %2$d</string>

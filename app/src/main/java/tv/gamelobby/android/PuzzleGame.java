@@ -35,7 +35,7 @@ import tv.gamelobby.android.PuzzleRecords.Entry;
 
 /** Scene selection, level progression and the swap-style jigsaw game. */
 final class PuzzleGame implements GameSession, PuzzleRenderer.Host {
-    private enum Stage { HOME, LEVELS, LOADING, PLAYING, RESULT, CLEAR_CONFIRM, ERROR }
+    private enum Stage { HOME, LEVELS, LOADING, PLAYING, REFERENCE, RESULT, CLEAR_CONFIRM, ERROR }
 
     private final TvUi ui;
     private final PuzzleRecords records;
@@ -91,6 +91,7 @@ final class PuzzleGame implements GameSession, PuzzleRenderer.Host {
     private long lastDpadKey;
     private int stickX, stickY;
     private final Runnable stickRepeat = this::repeatStick;
+    private final Runnable referenceHold = this::openReference;
 
     PuzzleGame(TvUi ui, Bundle state) {
         this.ui = ui;
@@ -135,6 +136,7 @@ final class PuzzleGame implements GameSession, PuzzleRenderer.Host {
 
     @Override public void pause() {
         if (!active) return;
+        if (stage == Stage.REFERENCE) closeReference(false);
         active = false;
         stopTimer();
         clearInput();
@@ -160,7 +162,7 @@ final class PuzzleGame implements GameSession, PuzzleRenderer.Host {
 
     @Override public Bundle saveState() {
         Bundle state = new Bundle();
-        state.putString("stage", stage.name());
+        state.putString("stage", stage == Stage.REFERENCE ? Stage.PLAYING.name() : stage.name());
         state.putString("scene", scene.id);
         state.putInt("level", levelIndex);
         state.putInt("difficulty", difficultyOrdinal);
@@ -354,6 +356,7 @@ final class PuzzleGame implements GameSession, PuzzleRenderer.Host {
         puzzleView.setOnFocusChangeListener((view, focused) -> {
             if (focused) focusTag = "puzzle";
         });
+        puzzleView.setOnKeyListener(this::onAuxKey);
         root.removeAllViews();
         root.addView(puzzleView, new FrameLayout.LayoutParams(-1, -1));
         stage = Stage.PLAYING;
@@ -379,6 +382,7 @@ final class PuzzleGame implements GameSession, PuzzleRenderer.Host {
         puzzleView.setOnFocusChangeListener((view, focused) -> {
             if (focused) focusTag = "puzzle";
         });
+        puzzleView.setOnKeyListener(this::onAuxKey);
         root.setBackground(pageBackground());
         root.removeAllViews();
         root.addView(puzzleView, new FrameLayout.LayoutParams(-1, -1));
@@ -551,6 +555,7 @@ final class PuzzleGame implements GameSession, PuzzleRenderer.Host {
         confirmHeld = false;
         stickX = stickY = 0;
         root.removeCallbacks(stickRepeat);
+        root.removeCallbacks(referenceHold);
         // The board keeps its selection; only held-key state is transient.
     }
 
@@ -564,8 +569,10 @@ final class PuzzleGame implements GameSession, PuzzleRenderer.Host {
                     confirmCode = code;
                     confirmDevice = event.getDeviceId();
                     confirmDown = event.getDownTime();
+                    if (!board.solved) root.postDelayed(referenceHold, 700);
                 }
             } else if (event.getAction() == KeyEvent.ACTION_UP) {
+                root.removeCallbacks(referenceHold);
                 boolean same = confirmHeld && confirmCode == code
                         && confirmDevice == event.getDeviceId()
                         && confirmDown == event.getDownTime();
@@ -582,6 +589,7 @@ final class PuzzleGame implements GameSession, PuzzleRenderer.Host {
         if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
             stickX = stickY = 0;
             root.removeCallbacks(stickRepeat);
+            root.removeCallbacks(referenceHold);
             moveCursor(direction);
         }
         return true;
@@ -608,6 +616,7 @@ final class PuzzleGame implements GameSession, PuzzleRenderer.Host {
             stickX = dx;
             stickY = dy;
             root.removeCallbacks(stickRepeat);
+            root.removeCallbacks(referenceHold);
             if (dx != 0 || dy != 0) {
                 moveCursor(dx, dy);
                 root.postDelayed(stickRepeat, 280);
@@ -662,6 +671,94 @@ final class PuzzleGame implements GameSession, PuzzleRenderer.Host {
             }
         }
         if (puzzleView != null) puzzleView.setContentDescription(puzzleView.describe());
+    }
+
+    private boolean onAuxKey(View view, int code, KeyEvent event) {
+        if (!isReferenceKey(code)) return false;
+        if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0
+                && stage == Stage.PLAYING) {
+            showReference();
+        }
+        return true;
+    }
+
+    private static boolean isReferenceKey(int code) {
+        return code == KeyEvent.KEYCODE_X || code == KeyEvent.KEYCODE_BUTTON_X;
+    }
+
+    private void openReference() {
+        if (stage == Stage.PLAYING && board != null && !board.solved && puzzleView != null) {
+            showReference();
+        }
+    }
+
+    private void showReference() {
+        if (stage != Stage.PLAYING || puzzleView == null || board == null || board.solved) return;
+        Bitmap image = puzzleView.referenceBitmap();
+        if (image == null || image.isRecycled()) return;
+        stage = Stage.REFERENCE;
+        clearInput();
+        stopTimer();
+        puzzleView.stop();
+        puzzleView.setFocusable(false);
+        showOverlay(buildReference(image));
+        focusTag = "reference-close";
+        if (active) requestFocus(focusTag);
+    }
+
+    private void closeReference(boolean resumeTimer) {
+        if (stage != Stage.REFERENCE) return;
+        if (overlay != null) {
+            root.removeView(overlay);
+            overlay = null;
+        }
+        stage = Stage.PLAYING;
+        focusTag = "puzzle";
+        if (puzzleView != null) {
+            puzzleView.setFocusable(true);
+            if (active && resumeTimer) {
+                startTimer();
+                puzzleView.start();
+                puzzleView.requestFocus();
+            } else {
+                puzzleView.drawOnce();
+            }
+        }
+    }
+
+    private View buildReference(Bitmap image) {
+        FrameLayout overlay = new FrameLayout(ui.context);
+        overlay.setBackgroundColor(0xee000000);
+        overlay.setFocusable(false);
+
+        ImageView picture = new ImageView(ui.context);
+        picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        picture.setImageBitmap(image);
+        picture.setFocusable(false);
+        picture.setPadding(ui.dp(38), ui.dp(58), ui.dp(38), ui.dp(98));
+        overlay.addView(picture, new FrameLayout.LayoutParams(-1, -1));
+
+        TextView title = ui.text(text(R.string.puzzle_reference_title) + " · "
+                + text(level().title), 24, TvUi.TEXT, true);
+        title.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams titleParams = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
+        titleParams.topMargin = ui.dp(16);
+        overlay.addView(title, titleParams);
+
+        Button close = ui.button(R.string.puzzle_reference_close, 17, true,
+                () -> closeReference(true));
+        setFocusTag(close, "reference-close");
+        FrameLayout.LayoutParams closeParams = new FrameLayout.LayoutParams(ui.dp(230), ui.dp(44),
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        closeParams.bottomMargin = ui.dp(24);
+        overlay.addView(close, closeParams);
+        TextView hint = ui.text(text(R.string.puzzle_reference_hint), 13, TvUi.MUTED, false);
+        hint.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams hintParams = new FrameLayout.LayoutParams(-1, -2,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        hintParams.bottomMargin = ui.dp(74);
+        overlay.addView(hint, hintParams);
+        return overlay;
     }
 
     // --- Host --------------------------------------------------------------

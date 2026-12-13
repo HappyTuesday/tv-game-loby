@@ -75,7 +75,7 @@ final class PuzzleRenderer {
     private final RectF sidebarRect = new RectF();
     private final RectF referenceRect = new RectF();
     private final RectF temp = new RectF();
-    private final RectF temp2 = new RectF();
+    private final RectF shadowRect = new RectF();
     private final RectF cursorRect = new RectF();
     private final RectF movingFrom = new RectF();
     private final RectF movingTo = new RectF();
@@ -135,6 +135,10 @@ final class PuzzleRenderer {
         }
     }
 
+    Bitmap referenceImage() {
+        return image;
+    }
+
     void release() {
         PuzzleArt.recycle(image);
         backgroundShade = null;
@@ -189,8 +193,8 @@ final class PuzzleRenderer {
         float refW = sidebarRect.width() - 28f * s;
         float refH = refW * 9f / 16f;
         referenceRect.set(sidebarRect.left + 14f * s,
-                sidebarRect.bottom - 62f * s - refH, sidebarRect.right - 14f * s,
-                sidebarRect.bottom - 62f * s);
+                sidebarRect.bottom - 86f * s - refH, sidebarRect.right - 14f * s,
+                sidebarRect.bottom - 86f * s);
     }
 
     private void drawBackground(Canvas canvas, int width, int height) {
@@ -284,11 +288,13 @@ final class PuzzleRenderer {
         drawReference(canvas);
 
         drawText(canvas, host.text(R.string.puzzle_control_move), x,
-                sidebarRect.bottom - 50f * s, 20f * s, MUTED, regular, Paint.Align.LEFT);
+                sidebarRect.bottom - 72f * s, 19f * s, MUTED, regular, Paint.Align.LEFT);
         drawText(canvas, host.text(R.string.puzzle_control_swap), x,
-                sidebarRect.bottom - 28f * s, 20f * s, MUTED, regular, Paint.Align.LEFT);
+                sidebarRect.bottom - 50f * s, 19f * s, MUTED, regular, Paint.Align.LEFT);
+        drawText(canvas, host.text(R.string.puzzle_control_reference), x,
+                sidebarRect.bottom - 28f * s, 19f * s, MUTED, regular, Paint.Align.LEFT);
         drawText(canvas, host.text(R.string.puzzle_control_pause), x,
-                sidebarRect.bottom - 6f * s, 20f * s, MUTED, regular, Paint.Align.LEFT);
+                sidebarRect.bottom - 6f * s, 19f * s, MUTED, regular, Paint.Align.LEFT);
     }
 
     private void drawReference(Canvas canvas) {
@@ -350,9 +356,21 @@ final class PuzzleRenderer {
             swapB = -1;
         }
 
+        int selected = board.selected;
+        int cursor = board.cursor;
         for (int i = 0; i < board.count(); i++) {
             if (swapping && (i == swapA || i == swapB)) continue;
-            drawPiece(canvas, board.pieceAt(i), cells[i], 255, false, 0f, board.pieceAt(i) == i);
+            if (!swapping && selected >= 0 && (i == selected || i == cursor)) continue;
+            drawPiece(canvas, board.pieceAt(i), cells[i], 255, false, 0f,
+                    board.pieceAt(i) == i, 0);
+        }
+        if (!swapping && selected >= 0) {
+            drawPiece(canvas, board.pieceAt(selected), cells[selected], 255, true, .035f,
+                    board.pieceAt(selected) == selected, MINT);
+            if (cursor != selected) {
+                drawPiece(canvas, board.pieceAt(cursor), cells[cursor], 255, true, .020f,
+                        board.pieceAt(cursor) == cursor, GOLD);
+            }
         }
         if (swapping) {
             drawMovingPiece(canvas, board.pieceAt(swapA), cells[swapB], cells[swapA], swapT);
@@ -367,22 +385,21 @@ final class PuzzleRenderer {
                 from.top + (to.top - from.top) * t,
                 from.right + (to.right - from.right) * t,
                 from.bottom + (to.bottom - from.bottom) * t);
-        drawPiece(canvas, piece, movingFrom, 255, false, 0f, false);
+        drawPiece(canvas, piece, movingFrom, 255, false, 0f, false, 0);
         stroke.setColor(0x66ffd463);
         stroke.setStrokeWidth(2f * scale);
         canvas.drawRoundRect(movingFrom, 6f * scale, 6f * scale, stroke);
     }
 
     private void drawPiece(Canvas canvas, int piece, RectF cell, int alpha,
-            boolean lifted, float extraScale, boolean correct) {
+            boolean lifted, float extraScale, boolean correct, int glowColor) {
         if (image == null) return;
         float s = scale;
         float gap = Math.min(4.2f * s, Math.max(1.6f * s, cell.width() * .018f));
         temp.set(cell);
         temp.inset(gap, gap);
         if (lifted) {
-            temp.offset(0, -4f * s);
-            temp.inset(-temp.width() * .015f, -temp.height() * .015f);
+            temp.offset(0, -7f * s);
         }
         if (extraScale != 0f) {
             float halfW = temp.width() / 2f;
@@ -397,6 +414,18 @@ final class PuzzleRenderer {
                 (col + 1) * iw / board.cols, (row + 1) * ih / board.rows);
 
         float radius = Math.max(2f * s, Math.min(7f * s, temp.width() * .045f));
+        if (lifted) {
+            shadowRect.set(temp);
+            shadowRect.offset(4f * s, 10f * s);
+            paint.setColor(0x66000000);
+            canvas.drawRoundRect(shadowRect, radius, radius, paint);
+        }
+        if (glowColor != 0) {
+            glowPaint.setStyle(Paint.Style.STROKE);
+            glowPaint.setStrokeWidth(7f * s);
+            glowPaint.setColor((glowColor & 0x00ffffff) | 0x55000000);
+            canvas.drawRoundRect(temp, radius + 2f * s, radius + 2f * s, glowPaint);
+        }
         canvas.save();
         clip.reset();
         clip.addRoundRect(temp, radius, radius, Path.Direction.CW);
@@ -413,8 +442,8 @@ final class PuzzleRenderer {
         canvas.drawRect(temp.right - 1.6f * s, temp.top, temp.right, temp.bottom, paint);
         canvas.restore();
 
-        stroke.setColor(0x44ffffff);
-        stroke.setStrokeWidth(1f * s);
+        stroke.setColor(glowColor == 0 ? 0x44ffffff : glowColor);
+        stroke.setStrokeWidth(glowColor == 0 ? 1f * s : 3f * s);
         canvas.drawRoundRect(temp, radius, radius, stroke);
         if (correct && !celebrating && alpha == 255) {
             drawCorrectBadge(canvas, temp);
@@ -450,11 +479,6 @@ final class PuzzleRenderer {
         cursorRect.set(cells[cursor]);
         cursorRect.inset(gap + 2f * s, gap + 2f * s);
 
-        if (board.selected >= 0 && board.selected != cursor) {
-            // Ghost preview of the selected piece at the target cell.
-            drawPiece(canvas, board.pieceAt(board.selected), cells[cursor], 105, false, 0f, false);
-        }
-
         stroke.setColor(GOLD);
         stroke.setStrokeWidth((2.6f + pulse * 2.2f) * s);
         stroke.setAlpha(150 + (int) (105 * pulse));
@@ -470,20 +494,6 @@ final class PuzzleRenderer {
         canvas.drawLine(cursorRect.left, cursorRect.bottom, cursorRect.left, cursorRect.bottom - bracket, stroke);
         canvas.drawLine(cursorRect.right, cursorRect.bottom, cursorRect.right - bracket, cursorRect.bottom, stroke);
         canvas.drawLine(cursorRect.right, cursorRect.bottom, cursorRect.right, cursorRect.bottom - bracket, stroke);
-
-        if (board.selected >= 0) {
-            int selected = board.selected;
-            float sg = Math.min(4.2f * s, Math.max(1.6f * s, cells[selected].width() * .018f));
-            temp2.set(cells[selected]);
-            temp2.inset(sg + 2f * s, sg + 2f * s);
-            glowPaint.setStyle(Paint.Style.STROKE);
-            glowPaint.setStrokeWidth(7f * s);
-            glowPaint.setColor(0x3361d6c5);
-            canvas.drawRoundRect(temp2, 8f * s, 8f * s, glowPaint);
-            stroke.setColor(MINT);
-            stroke.setStrokeWidth(3.2f * s);
-            canvas.drawRoundRect(temp2, 8f * s, 8f * s, stroke);
-        }
     }
 
     private void drawEffects(Canvas canvas) {
