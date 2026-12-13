@@ -6,6 +6,20 @@
 
 大厅把七款游戏排成 3 列的卡片网格：左侧每张卡片显示预览图、名称和一段简短说明，右侧固定显示所选游戏的大图、完整介绍和「开始游戏」按钮。焦点移到卡片上时右侧内容立即跟着切换，按确定直接打开；默认焦点在「开始游戏」。前六款一屏可见，第七款向下滚动，不出现横向滚动。卡片按使用频率排序，玩得最多的游戏排在最前面，从游戏内「再来一局」不会重复计数。
 
+## 游戏画面
+
+九张 4K 宣传图，点开可看原图；完整素材和分图说明见 [promo/README.md](promo/README.md)。
+
+| | |
+|:---:|:---:|
+| [![01 游戏大厅](promo/previews/01.jpg)](promo/posters/01-game-lobby.png)<br>**01 · 游戏大厅**<br>一个遥控器，打开七款小游戏 | [![02 遥控迷宫](promo/previews/02.jpg)](promo/posters/02-remote-maze.png)<br>**02 · 遥控迷宫**<br>轻按走一格，长按滑到墙前 |
+| [![03 星海战机](promo/previews/03.jpg)](promo/posters/03-star-fighter.png)<br>**03 · 星海战机**<br>穿越星海，每五波迎战首领 | [![04 新霓虹俄罗斯方块](promo/previews/04.jpg)](promo/posters/04-neon-stack.png)<br>**04 · 新霓虹俄罗斯方块**<br>堆叠、消行、连击 |
+| [![05 拼图乐园](promo/previews/05.jpg)](promo/posters/05-puzzle-park.png)<br>**05 · 拼图乐园**<br>选中一块，再选一块，换回原位 | [![06 拼图乐园 · 完成](promo/previews/06.jpg)](promo/posters/06-puzzle-park-complete.png)<br>**06 · 拼图乐园 · 完成**<br>最后一块归位，老虎完整出现 |
+| [![07 贪吃蛇乐园](promo/previews/07.jpg)](promo/posters/07-snake-garden.png)<br>**07 · 贪吃蛇乐园**<br>八关花园，答对数学题就能复活 | [![08 贪吃蛇乐园 · 花园](promo/previews/08.jpg)](promo/posters/08-snake-garden-play.png)<br>**08 · 贪吃蛇乐园 · 花园**<br>吃点心、变长，躲开狐狸和刺猬 |
+| [![09 开始游戏](promo/previews/09.jpg)](promo/posters/09-start.png)<br>**09 · 开始游戏**<br>按确定键，开始游戏 | |
+
+原始截图（1920 × 1080）在 [promo/screenshots/](promo/screenshots/)。
+
 ## 双人竞速迷宫
 
 在电视上连接两只手柄，打开「双人竞速迷宫」，每只手柄各按一次 A 加入。玩家 1 和玩家 2 从同一格出发，可用十字键或左摇杆走迷宫，按住可连续走。两人可以经过同一格，先到右下角宝石的一方获胜。「再来一局」保留玩家，换一张新地图。按手柄 B 或遥控器返回键可暂停，再选「继续玩」或「回大厅」。
