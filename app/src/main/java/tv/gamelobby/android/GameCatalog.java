@@ -19,7 +19,9 @@ final class GameCatalog {
             new Entry("tetris-neon", R.string.tetris_title, R.string.tetris_description,
                     R.drawable.tetris_preview, TetrisGame::new),
             new Entry("puzzle-park", R.string.puzzle_title, R.string.puzzle_description,
-                    R.drawable.puzzle_preview, PuzzleGame::new)));
+                    R.drawable.puzzle_preview, PuzzleGame::new),
+            new Entry("snake-garden", R.string.snake_title, R.string.snake_description,
+                    R.drawable.snake_preview, SnakeGame::new)));
 
     private GameCatalog() {}
 

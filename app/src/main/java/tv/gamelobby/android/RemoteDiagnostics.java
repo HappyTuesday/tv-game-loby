@@ -19,6 +19,7 @@ final class RemoteDiagnostics {
     private static int starWidth, starHeight, starDrawWidth, starDrawHeight;
     private static int tetrisWidth, tetrisHeight, tetrisDrawWidth, tetrisDrawHeight;
     private static int puzzleWidth, puzzleHeight, puzzleDrawWidth, puzzleDrawHeight;
+    private static int snakeWidth, snakeHeight, snakeDrawWidth, snakeDrawHeight;
 
     static void recordMazeSize(int width, int height, int pixelsWide, int pixelsHigh) {
         mazeWidth = width;
@@ -46,6 +47,13 @@ final class RemoteDiagnostics {
         puzzleHeight = height;
         puzzleDrawWidth = pixelsWide;
         puzzleDrawHeight = pixelsHigh;
+    }
+
+    static void recordSnakeSize(int width, int height, int pixelsWide, int pixelsHigh) {
+        snakeWidth = width;
+        snakeHeight = height;
+        snakeDrawWidth = pixelsWide;
+        snakeDrawHeight = pixelsHigh;
     }
 
     static boolean isConfirm(int code) {
@@ -146,6 +154,11 @@ final class RemoteDiagnostics {
         if (puzzleDrawWidth > 0) {
             text.append("\n拼图布局 ").append(puzzleWidth).append(" × ").append(puzzleHeight)
                     .append(" px\n拼图绘图 ").append(puzzleDrawWidth).append(" × ").append(puzzleDrawHeight)
+                    .append(" px");
+        }
+        if (snakeDrawWidth > 0) {
+            text.append("\n贪吃蛇布局 ").append(snakeWidth).append(" × ").append(snakeHeight)
+                    .append(" px\n贪吃蛇绘图 ").append(snakeDrawWidth).append(" × ").append(snakeDrawHeight)
                     .append(" px");
         }
         return text.toString();
