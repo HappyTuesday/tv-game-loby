@@ -2,8 +2,12 @@ package tv.gamelobby.android;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.app.ActivityManager;
 import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.PixelFormat;
 import android.graphics.Point;
+import android.graphics.PorterDuff;
 import android.os.Build;
 import android.view.Choreographer;
 import android.view.Display;
@@ -14,17 +18,21 @@ import android.view.View;
 import android.widget.FrameLayout;
 
 /**
- * Hosts a physical-resolution SurfaceView for 4K TVs. Ordinary 1080p panels and
- * API 25 devices use the regular View drawing path.
+ * Hosts realtime 3D and a transparent HUD at the display's physical resolution.
+ * Older devices and failed surfaces retain the complete Canvas drawing path.
  */
 @SuppressLint("ViewConstructor")
 final class BearRacerView extends FrameLayout implements SurfaceHolder.Callback {
     private final BearRacerGame game;
     private final BearRacerRenderer renderer;
+    private final BearRacerBoard board;
     private final Choreographer choreographer = Choreographer.getInstance();
     private final Choreographer.FrameCallback nextFrame = this::onFrame;
 
     private SurfaceView hdLayer;
+    private BearRacerGlSurface glLayer;
+    private BearRacerGlRenderer glRenderer;
+    private boolean glPaused = true;
     private boolean running, surfaceDrawn, surfaceFailed;
     private float surfaceScale = 1f;
     private long lastFrameNanos;
@@ -34,6 +42,7 @@ final class BearRacerView extends FrameLayout implements SurfaceHolder.Callback 
     BearRacerView(Context context, BearRacerBoard board, BearRacerGame game) {
         super(context);
         this.game = game;
+        this.board = board;
         renderer = new BearRacerRenderer(context, game, board);
         setBackgroundColor(0xff141922);
         setWillNotDraw(false);
@@ -45,6 +54,12 @@ final class BearRacerView extends FrameLayout implements SurfaceHolder.Callback 
     void start() {
         if (running) return;
         running = true;
+        if (glLayer != null && glPaused) {
+            glRenderer.ready = false;
+            glRenderer.publish(board, game.phase(), game.selectedLevel());
+            glLayer.onResume();
+            glPaused = false;
+        }
         lastFrameNanos = 0;
         choreographer.postFrameCallback(nextFrame);
     }
@@ -52,6 +67,10 @@ final class BearRacerView extends FrameLayout implements SurfaceHolder.Callback 
     void stop() {
         running = false;
         choreographer.removeFrameCallback(nextFrame);
+        if (glLayer != null && !glPaused) {
+            glLayer.onPause();
+            glPaused = true;
+        }
     }
 
     void releaseBackdrop() {
@@ -105,10 +124,15 @@ final class BearRacerView extends FrameLayout implements SurfaceHolder.Callback 
                 display.getRealSize(logical);
                 surfaceScale = bufferScale(mode.getPhysicalWidth(), mode.getPhysicalHeight(),
                         logical.x, logical.y);
-                if (surfaceScale > 1f) {
+                createGlLayer();
+                if (surfaceScale > 1f || glLayer != null) {
                     hdLayer = new SurfaceView(getContext());
                     hdLayer.setFocusable(false);
                     hdLayer.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                    if (glLayer != null) {
+                        hdLayer.setZOrderMediaOverlay(true);
+                        hdLayer.getHolder().setFormat(PixelFormat.TRANSLUCENT);
+                    }
                     hdLayer.getHolder().addCallback(this);
                     addView(hdLayer, new FrameLayout.LayoutParams(-1, -1));
                     sizeLayer(getWidth(), getHeight());
@@ -120,6 +144,36 @@ final class BearRacerView extends FrameLayout implements SurfaceHolder.Callback 
             choreographer.removeFrameCallback(nextFrame);
             choreographer.postFrameCallback(nextFrame);
         }
+    }
+
+    private void createGlLayer() {
+        if (glRenderer != null && glRenderer.failed) return;
+        ActivityManager manager = (ActivityManager) getContext()
+                .getSystemService(Context.ACTIVITY_SERVICE);
+        if (manager == null || manager.getDeviceConfigurationInfo().reqGlEsVersion < 0x20000) return;
+        try {
+            glRenderer = new BearRacerGlRenderer(getContext());
+            glRenderer.publish(board, game.phase(), game.selectedLevel());
+            glLayer = new BearRacerGlSurface(getContext(), glRenderer);
+            glLayer.setFocusable(false);
+            glLayer.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            glPaused = false;
+            setBackgroundColor(Color.TRANSPARENT);
+            addView(glLayer, 0, new FrameLayout.LayoutParams(-1, -1));
+        } catch (RuntimeException | OutOfMemoryError ignored) {
+            disableGl();
+        }
+    }
+
+    private void disableGl() {
+        if (glRenderer != null) glRenderer.failed = true;
+        if (glLayer != null) {
+            glLayer.release();
+            removeView(glLayer);
+            glLayer = null;
+        }
+        glPaused = true;
+        setBackgroundColor(0xff141922);
     }
 
     static float bufferScale(int physicalW, int physicalH, int logicalW, int logicalH) {
@@ -139,6 +193,8 @@ final class BearRacerView extends FrameLayout implements SurfaceHolder.Callback 
             try {
                 hdLayer.getHolder().setFixedSize(Math.round(w * surfaceScale),
                         Math.round(h * surfaceScale));
+                if (glLayer != null) glLayer.getHolder().setFixedSize(
+                        Math.round(w * surfaceScale), Math.round(h * surfaceScale));
             } catch (RuntimeException ignored) {
                 failSurface();
             }
@@ -148,6 +204,11 @@ final class BearRacerView extends FrameLayout implements SurfaceHolder.Callback 
     @Override
     protected void onDetachedFromWindow() {
         stop();
+        if (glLayer != null) {
+            glLayer.release();
+            removeView(glLayer);
+            glLayer = null;
+        }
         if (hdLayer != null) {
             hdLayer.getHolder().removeCallback(this);
             removeView(hdLayer);
@@ -177,6 +238,15 @@ final class BearRacerView extends FrameLayout implements SurfaceHolder.Callback 
         lastFrameNanos = frameTimeNanos;
         game.update(dt);
         renderer.update(dt);
+        if (glLayer != null) {
+            if (glRenderer.failed || glLayer.hasStalled()) {
+                disableGl();
+            } else {
+                glRenderer.publish(board, game.phase(), game.selectedLevel());
+                renderer.setPlayerAnchor(glRenderer.playerScreenX, glRenderer.playerScreenY);
+                glLayer.requestRender();
+            }
+        }
         drawNow();
         frames++;
         if (frames % 30 == 0) setContentDescription(renderer.describe());
@@ -198,7 +268,9 @@ final class BearRacerView extends FrameLayout implements SurfaceHolder.Callback 
         try {
             Canvas canvas = surface.lockHardwareCanvas();
             try {
-                renderer.draw(canvas, canvas.getWidth(), canvas.getHeight());
+                canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR);
+                renderer.draw(canvas, canvas.getWidth(), canvas.getHeight(),
+                        glLayer != null && glRenderer.ready);
             } finally {
                 surface.unlockCanvasAndPost(canvas);
             }
@@ -213,6 +285,7 @@ final class BearRacerView extends FrameLayout implements SurfaceHolder.Callback 
     }
 
     private void failSurface() {
+        disableGl();
         surfaceFailed = true;
         if (hdLayer != null) {
             hdLayer.getHolder().removeCallback(this);

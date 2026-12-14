@@ -73,11 +73,141 @@ public final class BearRacerBoardCheck {
         restoreRejectsBadData();
         clearInputDropsHeldActions();
         progressIsClamped();
+        sweptCollisionUsesSimultaneousOverlap();
+        passedObstaclesCannotHitFromBehind();
+        metresStayConsistentAcrossMaps();
+        steeringHasDampingAndClearsMomentum();
+        drivingIsFrameRateIndependent();
+        finishDoesNotAdvanceRemainingSubsteps();
+        restoreDoesNotCollectTheSameHoneyTwice();
         if (failures > 0) {
             System.err.println(failures + " check(s) failed, " + passed + " passed");
             System.exit(1);
         }
         System.out.println("All " + passed + " Bear Racer board checks passed");
+    }
+
+    private static void sweptCollisionUsesSimultaneousOverlap() {
+        check("sweep crosses an obstacle at high speed",
+                BearRacerBoard.sweptHit(0,-8,0,8,1,2));
+        check("sweep includes a touching edge",
+                BearRacerBoard.sweptHit(1,-8,1,8,1,2));
+        check("sweep excludes a lateral near miss",
+                !BearRacerBoard.sweptHit(1.01f,-8,1.01f,8,1,2));
+        check("sweep excludes an object behind the rear bumper",
+                !BearRacerBoard.sweptHit(0,3,0,6,1,2));
+        check("sweep does not combine X and Z overlaps at different times",
+                !BearRacerBoard.sweptHit(-8,0,0,8,1,2));
+        check("diagonal steering into an obstacle is detected",
+                BearRacerBoard.sweptHit(-4,-5,4,5,1,2));
+        check("stationary overlapping car is detected",
+                BearRacerBoard.sweptHit(0,0,0,0,1,2));
+        check("stationary separated car is excluded",
+                !BearRacerBoard.sweptHit(0,3,0,3,1,2));
+    }
+
+    private static void passedObstaclesCannotHitFromBehind() throws Exception {
+        for (int level=0;level<4;level++) {
+            BearRacerBoard board=new BearRacerBoard(new Events());
+            board.start(level);
+            set(board,"distance",board.obstacleZ(0)+3f);
+            set(board,"playerX",board.obstacleLane(0));
+            set(board,"speed",100f);
+            board.setSteer(-1);
+            board.update(.05f);
+            check("level "+level+" passed obstacle cannot hit from behind",board.hearts()==3);
+        }
+    }
+
+    private static void metresStayConsistentAcrossMaps() throws Exception {
+        for (int level=0;level<4;level++) {
+            BearRacerBoard board=new BearRacerBoard(new Events());
+            board.start(level);
+            float z=board.obstacleZ(0);
+            // Isolate the tested footprint; a seeded paired obstacle can occupy
+            // the adjacent lane a few metres later.
+            List<?> obstacleList=(List<?>)get(board,"obstacles");
+            for(int i=1;i<obstacleList.size();i++) set(obstacleList.get(i),"hit",true);
+            float clearWidth=BearRacerBoard.CAR_HALF_WIDTH
+                    +BearRacerBoard.obstacleHalfWidth(board.obstacleType(0))+.45f;
+            float side=board.obstacleLane(0)>0?-1:1;
+            set(board,"distance",z-5.5f);
+            set(board,"speed",225f);
+            set(board,"playerX",board.obstacleLane(0)+side*clearWidth/6);
+            board.update(.15f);
+            check("level "+level+" visible clearance stays outside collider",board.hearts()==3);
+        }
+    }
+
+    private static void steeringHasDampingAndClearsMomentum() throws Exception {
+        BearRacerBoard board=new BearRacerBoard(new Events());
+        board.start(0);
+        board.setSteer(1);
+        board.update(1f/120);
+        float first=board.lateralVelocity();
+        check("steering accelerates rather than snapping",first>0 && first<.4f);
+        board.update(.12f);
+        check("held steering approaches requested velocity",board.lateralVelocity()>first*3);
+        board.setSteer(-1);
+        board.update(.10f);
+        check("reverse steering responds within 100 ms",board.lateralVelocity()<0);
+        board.setSteer(0);
+        board.update(.2f);
+        check("released steering sheds momentum",Math.abs(board.lateralVelocity())<.05f);
+        board.setSteer(1);
+        board.update(.1f);
+        board.clearInput();
+        check("pause clears lateral momentum",board.lateralVelocity()==0);
+        BearRacerBoard restored=new BearRacerBoard(new Events());
+        check("old v1 save still restores",restored.restore(board.encode()));
+        check("restore starts without residual steering",restored.lateralVelocity()==0);
+    }
+
+    private static void drivingIsFrameRateIndependent() throws Exception {
+        BearRacerBoard baseline=null;
+        for(int hz:new int[]{20,30,60,120}) {
+            BearRacerBoard board=new BearRacerBoard(new Events());
+            board.start(0);
+            board.setSteer(.15f);
+            board.setThrottle(1);
+            for(int i=0;i<hz;i++) board.update(1f/hz);
+            if(baseline==null) baseline=board;
+            check(hz+" Hz driving distance matches fixed-step reference",
+                    Math.abs(board.distance()-baseline.distance())<.4f);
+            check(hz+" Hz steering matches fixed-step reference",
+                    Math.abs(board.playerX()-baseline.playerX())<.01f);
+        }
+    }
+
+    private static void finishDoesNotAdvanceRemainingSubsteps() throws Exception {
+        Events events=new Events();
+        BearRacerBoard board=new BearRacerBoard(events);
+        board.start(0);
+        set(board,"distance",1399.9f);
+        set(board,"time",10f);
+        set(board,"speed",200f);
+        board.update(.2f);
+        check("finish freezes time inside a long frame",board.time()<10.02f);
+        check("finish event still fires once after multiple substeps",events.finishes==1);
+    }
+
+    private static void restoreDoesNotCollectTheSameHoneyTwice() throws Exception {
+        BearRacerBoard board=new BearRacerBoard(new Events());
+        board.start(0);
+        set(board,"distance",board.pickupZ(0)-3f);
+        set(board,"playerX",board.pickupLane(0));
+        board.update(1f/120);
+        check("pickup is collected while still in front of the camera",board.honey()==1);
+        String encoded=board.encode();
+        BearRacerBoard restored=new BearRacerBoard(new Events());
+        check("new save restores object flags",restored.restore(encoded));
+        restored.clearInput();
+        restored.update(1f/120);
+        check("rebuilding Activity cannot duplicate an overlapping pickup",restored.honey()==1);
+        String[] oldParts=encoded.split("\\|",-1);
+        String legacy=String.join("|",java.util.Arrays.copyOf(oldParts,27));
+        check("legacy 27-field v1 save remains readable",restored.restore(legacy));
+        check("corrupt flags are rejected",!restored.restore(encoded+"x"));
     }
 
     private static void startsInDesert() {

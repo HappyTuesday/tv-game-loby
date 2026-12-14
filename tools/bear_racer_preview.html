@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>小熊赛车 · 3D 场景预览</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#16232c;color:#fff5df;font-family:"Microsoft Yahei",sans-serif}
+canvas{display:block;width:100vw;height:100vh}.hud{position:absolute;inset:0;pointer-events:none}
+header{display:flex;justify-content:space-between;align-items:start;padding:28px 36px}
+header>div:first-child{background:#13242ddc;border:1px solid #ffffff25;padding:14px 20px;border-radius:12px}
+.brand{font-size:12px;letter-spacing:4px;color:#c9d9da;margin-bottom:8px}h1{font-size:30px;margin:0;font-weight:600}
+.tag{padding:10px 16px;border:1px solid #ffffff35;border-radius:30px;background:#10202d99;font-size:13px}
+footer{position:absolute;bottom:24px;left:36px;right:36px;display:flex;gap:24px;align-items:end;justify-content:space-between}
+.controls{pointer-events:auto;background:#13242ddc;border:1px solid #ffffff25;padding:16px 20px;border-radius:14px;max-width:620px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+button{font:inherit;color:#e4e8de;background:#ffffff0c;border:1px solid #ffffff20;border-radius:7px;padding:9px 14px;cursor:pointer}
+button[aria-pressed=true]{color:#14232b;background:#f1cd81;border-color:#f1cd81}button:focus-visible{outline:3px solid #77dfc4}
+label{font-size:12px;color:#bacbd0;display:flex;align-items:center;gap:14px}input{width:240px;accent-color:#f1cd81}
+.hint{font-size:12px;color:#bacbd0;margin-top:10px}.distance{text-align:right;text-shadow:0 2px 20px #0008}.distance strong{font-size:48px;font-weight:500}.distance span{font-size:13px;color:#e0e6dd}
+#status{position:absolute;inset:45% 0 auto;text-align:center;color:#f1cd81}
+@media(max-width:760px){header{padding:20px}footer{left:20px;right:20px}.controls{max-width:85vw}button{font-size:12px;padding:7px}input{width:140px}.distance{display:none}}
+</style>
+<canvas id="scene" aria-label="小熊赛车三维场景"></canvas>
+<div class="hud">
+ <header><div><div class="brand">BEAR RACER / 公路旅行</div><h1 id="name">沙漠公路</h1></div><div class="tag">3D 场景预览</div></header>
+ <footer><div class="controls"><nav aria-label="选择地图"></nav>
+ <label>赛道位置 <input id="position" aria-label="赛道位置" type="range" min="0" max="1400" value="65"><output id="metres">65 m</output></label>
+ <div class="hint">← → 转向 · 空格行驶 / 暂停 · 1–4 切换地图</div></div>
+ <div class="distance"><strong id="speed">72</strong> <span>km/h<br>场景检查模式 · 不记录成绩</span></div></footer>
+</div><div id="status">正在载入道路和模型…</div>
+<script type="module">
+// Geometry, object models and GLSL come directly from the Android sources.
+const $=s=>document.querySelector(s), canvas=$('#scene');
+const gl=canvas.getContext('webgl',{antialias:true,preserveDrawingBuffer:true});
+if(!gl)throw Error('WebGL is unavailable');
+const [courses,shaders]=await Promise.all(['courses.json','shaders.json'].map(f=>fetch(f).then(r=>r.json())));
+const names=['沙漠公路','海岸公路','花江峡谷大桥','上海外滩'];
+const meshes=new Map(),keys=new Set();
+let level=0,distance=65,x=0,cameraX=0,playing=false,loaded=false,last=0,clock=0,selection=0;
+const identity=()=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+function multiply(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];return o}
+function perspective(fov,aspect){const f=1/Math.tan(fov*Math.PI/360),n=.35,z=390;return new Float32Array([f/aspect,0,0,0,0,f,0,0,0,0,(z+n)/(n-z),-1,0,0,2*z*n/(n-z),0])}
+function normal(v){const l=Math.hypot(...v);return v.map(n=>n/l)}
+function cross(a,b){return[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
+function lookAt(eye,at){const z=normal(eye.map((v,i)=>v-at[i])),u=normal(cross([0,1,0],z)),v=cross(z,u);const dot=a=>-a.reduce((s,n,i)=>s+n*eye[i],0);return new Float32Array([u[0],v[0],z[0],0,u[1],v[1],z[1],0,u[2],v[2],z[2],0,dot(u),dot(v),dot(z),1])}
+function transform(x,y,z,rot=0,sx=1,sy=1,sz=1){let m=identity(),a=rot*Math.PI/180,c=Math.cos(a),s=Math.sin(a);m[0]=c*sx;m[2]=-s*sx;m[5]=sy;m[8]=s*sz;m[10]=c*sz;m[12]=x;m[13]=y;m[14]=z;return m}
+function compile(vs,fs){let p=gl.createProgram();for(const [type,src]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(p,s)}gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p}
+const program=compile(shaders.VERTEX,shaders.FRAGMENT), skyProgram=compile(shaders.SKY_VERTEX,shaders.SKY_FRAGMENT);
+const attr=Object.fromEntries(['aPosition','aNormal','aColor'].map(k=>[k,gl.getAttribLocation(program,k)]));
+const uni=Object.fromEntries(['uVP','uModel','uEye','uAmbient','uFog'].map(k=>[k,gl.getUniformLocation(program,k)]));
+async function mesh(name){if(meshes.has(name))return meshes.get(name);const raw=await fetch(name+'.brm').then(r=>r.arrayBuffer());const d=new DataView(raw);if(d.getUint32(0)!==0x42524d31)throw Error('Bad mesh');const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(raw,8),gl.STATIC_DRAW);const m={buffer:b,count:d.getUint32(4,true)};meshes.set(name,m);return m}
+const models=await Promise.all(['racer','honey','shadow','obstacle0','obstacle1','obstacle2','obstacle3'].map(mesh));
+const skyBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,skyBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,-1,0,1,1,0,-1,1,0]),gl.STATIC_DRAW);
+function center(z){const t=Math.max(0,Math.min(1398.99,z/2)),i=Math.floor(t),a=courses[level].centers;return a[i]+(a[i+1]-a[i])*(t-i)}
+function height(z){return .6*Math.sin(z*.008)}
+function tangent(z){return Math.atan2(center(z+1)-center(z-1),2)*180/Math.PI}
+function rgb(c){return[(c>>>16&255)/255,(c>>>8&255)/255,(c&255)/255]}
+function draw(m,model){gl.uniformMatrix4fv(uni.uModel,false,model);gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);for(const [a,n,off]of[[attr.aPosition,3,0],[attr.aNormal,3,12],[attr.aColor,4,24]]){gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,n,gl.FLOAT,false,40,off)}gl.drawArrays(gl.TRIANGLES,0,m.count)}
+async function select(value){const request=++selection;loaded=false;level=value;x=0;distance=level===2?360:level===3?900:65;cameraX=center(distance);$('#position').max=courses[level].goal;$('#name').textContent=names[level];document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',i===level));$('#status').hidden=false;await Promise.all(Array.from({length:courses[level].count},(_,i)=>mesh(`course${value}-${i}`)));if(request!==selection)return;loaded=true;$('#status').hidden=true;last=0}
+names.forEach((n,i)=>{let b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',i===0);b.onclick=()=>select(i).catch(showError);$('nav').append(b)});
+$('#position').oninput=e=>{distance=+e.target.value;cameraX=center(distance)+x*3.3};
+function showError(error){window.previewError=String(error);$('#status').textContent=String(error);$('#status').hidden=false}
+addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys.add(e.key);if(e.key===' '&&!e.repeat)playing=!playing;if(/^[1-4]$/.test(e.key))select(+e.key-1).catch(showError)});
+addEventListener('keyup',e=>keys.delete(e.key));addEventListener('blur',()=>{keys.clear();playing=false});
+function frame(now){requestAnimationFrame(frame);if(!loaded)return;const dt=last?Math.min(.05,(now-last)/1000):1/60;last=now;clock+=playing?dt:0;
+ if(playing)distance=Math.min(courses[level].goal,distance+20*dt);
+ x=Math.max(-1.1,Math.min(1.1,x+((keys.has('ArrowRight')?1:0)-(keys.has('ArrowLeft')?1:0))*1.3*dt));
+ cameraX+=(center(distance)+x*3.3-cameraX)*(1-Math.exp(-6.5*dt));
+ const w=canvas.clientWidth*(devicePixelRatio||1),h=canvas.clientHeight*(devicePixelRatio||1);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+ gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const tunnel=level===2&&distance<300||level===3&&(distance>=560&&distance<790||distance>=1460&&distance<1640)?1:0;
+ gl.disable(gl.DEPTH_TEST);gl.useProgram(skyProgram);const skyAttr=gl.getAttribLocation(skyProgram,'aPosition');gl.bindBuffer(gl.ARRAY_BUFFER,skyBuffer);gl.enableVertexAttribArray(skyAttr);gl.vertexAttribPointer(skyAttr,3,gl.FLOAT,false,0,0);
+ for(const [key,v]of[['uSky',rgb(courses[level].sky)],['uFog',rgb(courses[level].fog)]])gl.uniform3fv(gl.getUniformLocation(skyProgram,key),v);
+ gl.uniform1f(gl.getUniformLocation(skyProgram,'uNight'),level===3?1:0);gl.uniform1f(gl.getUniformLocation(skyProgram,'uDark'),tunnel);gl.drawArrays(gl.TRIANGLES,0,6);gl.disableVertexAttribArray(skyAttr);
+ gl.enable(gl.DEPTH_TEST);gl.useProgram(program);
+ const z=distance+2.4,carY=height(z),cx=center(z)+x*6,eye=[cameraX,carY+4.3,distance-9];
+ const view=multiply(lookAt([-eye[0],eye[1],eye[2]],[-center(distance+25)-x*1.7,carY+.9,distance+25]),transform(0,0,0,0,-1,1,1));
+ gl.uniformMatrix4fv(uni.uVP,false,multiply(perspective(56,w/h),view));gl.uniform3fv(uni.uEye,eye);
+ gl.uniform3fv(uni.uFog,rgb(courses[level].fog).map(v=>v*(1-.6*tunnel)));gl.uniform1f(uni.uAmbient,.66-.28*tunnel);
+ for(let i=Math.max(0,Math.floor((distance-30)/40));i<=Math.min(courses[level].count-1,Math.floor((distance+330)/40));i++)draw(meshes.get(`course${level}-${i}`),identity());
+ for(const [z,lane,type]of courses[level].obstacles)if(z>distance-4&&z<distance+290){let px=center(z)+lane*6;draw(models[2],transform(px,height(z)+.025,z,0,1.2,.7,1.1));draw(models[3+type],transform(px,height(z),z,tangent(z)))}
+ for(const [z,lane]of courses[level].honey)if(z>distance-4&&z<distance+250)draw(models[1],transform(center(z)+lane*6,height(z)+.65,z,clock*35));
+ draw(models[2],transform(cx,carY+.024,z,0,1.15,1,1.9));draw(models[0],transform(cx,carY,z,tangent(z)));
+ $('#position').value=distance;$('#metres').textContent=`${Math.round(distance)} m`;$('#speed').textContent=playing?'72':'0';
+ const error=gl.getError();if(error)showError('WebGL error '+error);
+ window.previewState={level,distance,x,ready:true,width:w,height:h};
+}
+window.previewSelect=select;window.previewSetDistance=z=>{distance=z;cameraX=center(z)+x*3.3};
+await select(+(new URLSearchParams(location.search).get('level')||0));requestAnimationFrame(frame);
+</script>
+</html>

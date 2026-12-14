@@ -7,6 +7,8 @@ local.properties
 
 __pycache__/
 *.pyc
+.checks/
+*.blend1
 
 # APKs are distributed through GitHub Releases, not committed.
 dist/*.apk

@@ -20,14 +20,18 @@ final class BearRacerBoard {
     static final float BOOST_TOP = 225f;
 
     private static final float STEP = 1f / 120f;
-    // Half-widths include the visual car footprint plus the obstacle/honey
-    // footprint. They follow the renderer's lane geometry per level, where the
-    // bridge road is proportionally narrower than the other maps.
-    private static final float[] OBSTACLE_HALF_WIDTH = {.32f, .33f, .46f, .35f};
-    private static final float[] HONEY_RADIUS = {.23f, .24f, .33f, .25f};
-    // The renderer draws the player at 2.2 m in front of the camera. Collision
-    // and pickup checks must use the same visual depth, not the camera plane.
-    private static final float VISUAL_CAR_DEPTH = 2.4f;
+    // Metres, shared by both renderers and swept collision. A narrower-looking
+    // road must never silently enlarge a collider.
+    static final float ROAD_HALF_WIDTH = 6f;
+    static final float PLAYER_DEPTH = 2.4f;
+    static final float CAR_HALF_WIDTH = .95f;
+    static final float CAR_HALF_LENGTH = 1.65f;
+    static final float HONEY_HALF_WIDTH = .38f;
+    static final float OBSTACLE_HALF_LENGTH = .65f;
+
+    static float obstacleHalfWidth(int type) {
+        return type == 2 ? 1.05f : type == 1 ? .80f : .95f;
+    }
 
     private static final float[] GOALS = {1400f, 1600f, 1800f, 2000f};
     private static final float[] PARS = {95f, 110f, 125f, 140f};
@@ -120,6 +124,7 @@ final class BearRacerBoard {
     private float playerX;
     private int throttle;
     private float steer;
+    private float lateralVelocity;
     private boolean boostHeld;
     private boolean boosting;
     private float energy;
@@ -258,6 +263,7 @@ final class BearRacerBoard {
         playerX = 0f;
         throttle = 0;
         steer = 0f;
+        lateralVelocity = 0f;
         boostHeld = false;
         boosting = false;
         energy = 0f;
@@ -318,6 +324,8 @@ final class BearRacerBoard {
             }
             return;
         }
+        // update() can contain several substeps after reaching the finish.
+        if (mode != Mode.PLAYING) return;
 
         time += dt;
         LevelSpec spec = spec();
@@ -346,7 +354,13 @@ final class BearRacerBoard {
         float windForce = wind * (zone == Zone.TUNNEL ? 0f : 1f);
         float drift = curve * (.34f + .72f * speedNorm * speedNorm) * .92f;
         float steerRate = 1.62f * (1.10f - .46f * speedNorm);
-        playerX += (steer * steerRate - drift + windForce * (.30f + .30f * speedNorm)) * dt;
+        float previousX = playerX;
+        float desiredVelocity = steer * steerRate;
+        float response = steer == 0f || desiredVelocity * lateralVelocity < 0f ? 20f : 14f;
+        lateralVelocity += (desiredVelocity - lateralVelocity)
+                * (1f - (float) Math.exp(-response * dt));
+        playerX += (lateralVelocity - drift
+                + windForce * (.30f + .30f * speedNorm)) * dt;
 
         float edge = zone == Zone.BRIDGE ? .86f : 1f;
         float hard = zone == Zone.BRIDGE ? .96f : 1.16f;
@@ -356,6 +370,7 @@ final class BearRacerBoard {
         }
         if (Math.abs(playerX) > hard) {
             playerX = Math.signum(playerX) * hard;
+            lateralVelocity = 0f;
             speed = Math.min(speed, zone == Zone.BRIDGE ? 68f : 86f);
             invulnerable = Math.max(invulnerable, .12f);
         }
@@ -380,12 +395,12 @@ final class BearRacerBoard {
             if (nextZone == Zone.BRIDGE) listener.onZone(Zone.BRIDGE, true);
         }
 
-        collectHoney();
+        collectHoney(previous, previousX);
         if (distance >= spec.goal) {
             finish(spec);
             return;
         }
-        collide(previous);
+        collide(previous, previousX);
         awardCheckpoints(spec);
     }
 
@@ -404,16 +419,17 @@ final class BearRacerBoard {
         if (Math.abs(wind) < .01f) wind = 0f;
     }
 
-    private void collectHoney() {
-        while (nextPickup < pickups.size() && pickups.get(nextPickup).z < distance - 2.5f) {
+    private void collectHoney(float previous, float previousX) {
+        float rear = previous + PLAYER_DEPTH - CAR_HALF_LENGTH - .4f;
+        while (nextPickup < pickups.size() && pickups.get(nextPickup).z < rear) {
             nextPickup++;
         }
         for (int i = nextPickup; i < pickups.size(); i++) {
             Pickup pickup = pickups.get(i);
-            if (pickup.z > distance + VISUAL_CAR_DEPTH) break;
+            if (pickup.z > distance + PLAYER_DEPTH + CAR_HALF_LENGTH + .4f) break;
             if (pickup.taken) continue;
-            if (pickup.z < distance - 2.5f) continue;
-            if (Math.abs(pickup.lane - playerX) > HONEY_RADIUS[level]) continue;
+            if (!sweptObject(previous, previousX, pickup.z, pickup.lane,
+                    HONEY_HALF_WIDTH, .4f)) continue;
             pickup.taken = true;
             combo = Math.min(MAX_COMBO, combo + 1);
             comboTimer = 4f;
@@ -425,22 +441,58 @@ final class BearRacerBoard {
         }
     }
 
-    private void collide(float previous) {
-        while (nextObstacle < obstacles.size() && obstacles.get(nextObstacle).z < distance - 3f) {
+    private void collide(float previous, float previousX) {
+        float rear = previous + PLAYER_DEPTH - CAR_HALF_LENGTH - OBSTACLE_HALF_LENGTH;
+        while (nextObstacle < obstacles.size() && obstacles.get(nextObstacle).z < rear) {
             nextObstacle++;
         }
         if (invulnerable > 0f) return;
         for (int i = nextObstacle; i < obstacles.size(); i++) {
             Obstacle obstacle = obstacles.get(i);
-            if (obstacle.z > distance + VISUAL_CAR_DEPTH) break;
+            if (obstacle.z > distance + PLAYER_DEPTH + CAR_HALF_LENGTH
+                    + OBSTACLE_HALF_LENGTH) break;
             if (obstacle.hit) continue;
-            if (obstacle.z < previous - 1.2f) continue;
-            if (obstacle.z > distance + VISUAL_CAR_DEPTH) continue;
-            if (Math.abs(obstacle.lane - playerX) > OBSTACLE_HALF_WIDTH[level]) continue;
+            if (!sweptObject(previous, previousX, obstacle.z, obstacle.lane,
+                    obstacleHalfWidth(obstacle.type), OBSTACLE_HALF_LENGTH)) continue;
             obstacle.hit = true;
             crash(obstacle);
             break;
         }
+    }
+
+    private boolean sweptObject(float previous, float previousX, float z, float lane,
+            float halfWidth, float halfLength) {
+        float objectX = roadOffset(level, z) + lane * ROAD_HALF_WIDTH;
+        float x0 = roadOffset(level, previous + PLAYER_DEPTH)
+                + previousX * ROAD_HALF_WIDTH - objectX;
+        float x1 = roadOffset(level, distance + PLAYER_DEPTH)
+                + playerX * ROAD_HALF_WIDTH - objectX;
+        return sweptHit(x0, previous + PLAYER_DEPTH - z, x1,
+                distance + PLAYER_DEPTH - z, CAR_HALF_WIDTH + halfWidth,
+                CAR_HALF_LENGTH + halfLength);
+    }
+
+    /** Segment against an expanded AABB; X and Z must overlap at the SAME time. */
+    static boolean sweptHit(float x0, float z0, float x1, float z1,
+            float halfWidth, float halfLength) {
+        float enter = 0f, exit = 1f;
+        float dx = x1 - x0;
+        if (Math.abs(dx) < .000001f) {
+            if (Math.abs(x0) > halfWidth) return false;
+        } else {
+            float a = (-halfWidth - x0) / dx, b = (halfWidth - x0) / dx;
+            enter = Math.max(enter, Math.min(a, b));
+            exit = Math.min(exit, Math.max(a, b));
+        }
+        float dz = z1 - z0;
+        if (Math.abs(dz) < .000001f) {
+            if (Math.abs(z0) > halfLength) return false;
+        } else {
+            float a = (-halfLength - z0) / dz, b = (halfLength - z0) / dz;
+            enter = Math.max(enter, Math.min(a, b));
+            exit = Math.min(exit, Math.max(a, b));
+        }
+        return enter <= exit;
     }
 
     private void crash(Obstacle obstacle) {
@@ -451,6 +503,7 @@ final class BearRacerBoard {
         boosting = false;
         boostHeld = false;
         speed = Math.max(MIN_SPEED, speed * .35f);
+        lateralVelocity = 0f;
         playerX += (obstacle.lane > playerX ? -.10f : .10f);
         invulnerable = 1.6f;
         crashTimer = 1.05f;
@@ -540,6 +593,7 @@ final class BearRacerBoard {
     void clearInput() {
         throttle = 0;
         steer = 0f;
+        lateralVelocity = 0f;
         boostHeld = false;
         boosting = false;
     }
@@ -576,6 +630,7 @@ final class BearRacerBoard {
     float crashTimer() { return crashTimer; }
     int throttle() { return throttle; }
     float steer() { return steer; }
+    float lateralVelocity() { return lateralVelocity; }
 
     private LevelSpec spec() {
         return specs[clampLevel(level)];
@@ -652,7 +707,11 @@ final class BearRacerBoard {
                 .append('|').append(failed ? 1 : 0)
                 .append('|').append(number(finishBonus))
                 .append('|').append(finishEvents)
-                .append('|').append(failEvents);
+                .append('|').append(failEvents)
+                .append('|');
+        for (Obstacle obstacle : obstacles) text.append(obstacle.hit ? '1' : '0');
+        text.append('|');
+        for (Pickup pickup : pickups) text.append(pickup.taken ? '1' : '0');
         return text.toString();
     }
 
@@ -706,6 +765,10 @@ final class BearRacerBoard {
                     && modeValue != Mode.FAILED)) {
                 return false;
             }
+            List<Obstacle> restoredObstacles = buildObstacles(levelValue);
+            List<Pickup> restoredPickups = buildPickups(levelValue);
+            if (parts.length > 27 && !validFlags(parts[27], restoredObstacles.size())) return false;
+            if (parts.length > 28 && !validFlags(parts[28], restoredPickups.size())) return false;
             level = levelValue;
             mode = modeValue;
             distance = distanceValue;
@@ -713,6 +776,7 @@ final class BearRacerBoard {
             playerX = xValue;
             throttle = throttleValue;
             steer = steerValue;
+            lateralVelocity = 0f;
             boostHeld = boostValue != 0;
             hearts = heartsValue;
             bonusScore = Math.max(0, bonusValue);
@@ -730,12 +794,22 @@ final class BearRacerBoard {
             finishBonus = Math.max(0f, finishBonusValue);
             finishEvents = finishEventsValue;
             failEvents = failEventsValue;
-            obstacles = buildObstacles(level);
-            pickups = buildPickups(level);
+            obstacles = restoredObstacles;
+            pickups = restoredPickups;
             nextObstacle = Math.max(0, Math.min(obstacles.size(), nextObstacleValue));
             nextPickup = Math.max(0, Math.min(pickups.size(), nextPickupValue));
             for (int i = 0; i < nextObstacle; i++) obstacles.get(i).hit = true;
             for (int i = 0; i < nextPickup; i++) pickups.get(i).taken = true;
+            if (parts.length > 27) {
+                for (int i = 0; i < obstacles.size(); i++) {
+                    obstacles.get(i).hit |= parts[27].charAt(i) == '1';
+                }
+            }
+            if (parts.length > 28) {
+                for (int i = 0; i < pickups.size(); i++) {
+                    pickups.get(i).taken |= parts[28].charAt(i) == '1';
+                }
+            }
             zone = zoneAt(level, distance);
             stepAccumulator = 0f;
             wind = 0f;
@@ -743,6 +817,14 @@ final class BearRacerBoard {
         } catch (IllegalArgumentException ignored) {
             return false;
         }
+    }
+
+    private static boolean validFlags(String flags, int count) {
+        if (flags.length() != count) return false;
+        for (int i = 0; i < count; i++) {
+            if (flags.charAt(i) != '0' && flags.charAt(i) != '1') return false;
+        }
+        return true;
     }
 
     private static String number(float value) {

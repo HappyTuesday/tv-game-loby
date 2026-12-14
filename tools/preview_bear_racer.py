@@ -1,0 +1,145 @@
+"""Export the Android meshes/shaders for a local WebGL visual check.
+
+Requires JDK 17+. No Android emulator or Python packages required.
+python tools/preview_bear_racer.py [--export-only] [--port 8765]
+This is a scene inspection tool; gameplay/input/lifecycle must be tested on Android.
+"""
+import argparse
+import ast
+import functools
+import http.server
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+
+ROOT = Path(__file__).resolve().parent.parent
+JAVA = ROOT / "app/src/main/java/tv/gamelobby/android"
+OUT = ROOT / ".checks/preview"
+STUB = r"""
+package android.opengl;
+import java.nio.*;
+import java.util.*;
+public final class GLES20 {
+ public static final int GL_ARRAY_BUFFER=1,GL_STATIC_DRAW=2,GL_FLOAT=3,GL_TRIANGLES=4;
+ public static final Map<Integer,float[]> buffers=new HashMap<>();
+ private static int current,id;
+ public static void glGenBuffers(int n,int[] ids,int offset){ids[offset]=++id;}
+ public static void glBindBuffer(int target,int buffer){current=buffer;}
+ public static void glBufferData(int target,int size,Buffer data,int usage){
+  FloatBuffer source=(FloatBuffer)data;
+  float[] copy=new float[size/4]; source.get(copy); source.position(0);
+  buffers.put(current,copy);
+ }
+ public static void glVertexAttribPointer(int a,int b,int c,boolean d,int e,int f){}
+ public static void glDrawArrays(int a,int b,int c){}
+ public static void glDeleteBuffers(int n,int[] ids,int offset){buffers.remove(ids[offset]);}
+}
+"""
+EXPORT = r"""
+package tv.gamelobby.android;
+import java.nio.*;
+import java.nio.file.*;
+import java.io.*;
+import android.opengl.GLES20;
+public final class SceneExport {
+ BearRacerMesh honey,shadow;
+ BearRacerMesh[] obstacles=new BearRacerMesh[4];
+ __CREATE_OBJECTS__
+ static void write(BearRacerMesh mesh,Path path)throws Exception{
+  float[] data=GLES20.buffers.get(mesh.bufferId());
+  ByteBuffer b=ByteBuffer.allocate(8+data.length*4).order(ByteOrder.LITTLE_ENDIAN);
+  b.put(new byte[]{66,82,77,49});b.putInt(data.length/10);
+  for(float v:data)b.putFloat(v);
+  Files.write(path,b.array());mesh.release();
+ }
+ public static void main(String[] args)throws Exception{
+  Path out=Paths.get(args[0]);
+  SceneExport exporter=new SceneExport();exporter.createObjects();
+  write(exporter.honey,out.resolve("honey.brm"));
+  write(exporter.shadow,out.resolve("shadow.brm"));
+  for(int i=0;i<4;i++)write(exporter.obstacles[i],out.resolve("obstacle"+i+".brm"));
+  try(PrintWriter json=new PrintWriter(out.resolve("courses.json").toFile(),"UTF-8")){
+   json.print("[");
+   for(int level=0;level<4;level++){
+    if(level>0)json.print(",");
+    int count=(int)Math.ceil((BearRacerBoard.goal(level)+360)/BearRacerCourse.CHUNK);
+    for(int i=0;i<count;i++)write(BearRacerCourse.build(level,i),
+      out.resolve("course"+level+"-"+i+".brm"));
+    BearRacerBoard b=new BearRacerBoard(new BearRacerBoard.Listener(){
+     public void onHoney(int p,int c){} public void onCrash(int h){}
+     public void onCheckpoint(int i){} public void onZone(BearRacerBoard.Zone z,boolean e){}
+     public void onFinish(){} public void onFailed(){}
+    });b.start(level);
+    json.print("{\"count\":"+count+",\"goal\":"+b.goal()+",\"sky\":"+BearRacerCourse.SKY[level]
+      +",\"fog\":"+BearRacerCourse.FOG[level]+",\"centers\":[");
+    for(int i=0;i<1400;i++){if(i>0)json.print(",");json.print(BearRacerBoard.roadOffset(level,i*2));}
+    json.print("],\"obstacles\":[");
+    for(int i=0;i<b.obstacleCount();i++){if(i>0)json.print(",");
+     json.print("["+b.obstacleZ(i)+","+b.obstacleLane(i)+","+b.obstacleType(i)+"]");}
+    json.print("],\"honey\":[");
+    for(int i=0;i<b.pickupCount();i++){if(i>0)json.print(",");
+     json.print("["+b.pickupZ(i)+","+b.pickupLane(i)+"]");}
+    json.print("]}");
+   }json.print("]");
+  }
+ }
+}
+"""
+
+
+def small_text(path):
+    if path.stat().st_size > 314572800:
+        raise ValueError(f"File exceeds 300 MiB: {path}")
+    return path.read_text(encoding="utf-8")
+
+
+def export():
+    OUT.mkdir(parents=True, exist_ok=True)
+    src = OUT / "src"
+    src.mkdir(exist_ok=True)
+    renderer = small_text(JAVA / "BearRacerGlRenderer.java")
+    create = renderer.split("    private void createObjects() {", 1)[1]
+    create = "private void createObjects() {" + create.split(
+        "    private static float tangent(", 1)[0]
+    (src / "GLES20.java").write_text(STUB, encoding="utf-8")
+    (src / "SceneExport.java").write_text(
+        EXPORT.replace("__CREATE_OBJECTS__", create), encoding="utf-8")
+    java_home = Path(os.environ.get("JAVA_HOME", "")) / "bin"
+    javac = str(java_home / "javac.exe") if (java_home / "javac.exe").exists() else "javac"
+    java = str(java_home / "java.exe") if (java_home / "java.exe").exists() else "java"
+    subprocess.run([javac, "-encoding", "UTF-8", "-d", str(OUT / "classes"),
+                    str(src / "GLES20.java"), str(src / "SceneExport.java"),
+                    *(str(JAVA / f"{name}.java") for name in
+                      ("BearRacerBoard", "BearRacerCourse", "BearRacerMesh"))], check=True)
+    subprocess.run([java, "-cp", str(OUT / "classes"),
+                    "tv.gamelobby.android.SceneExport", str(OUT)], check=True)
+    constants = {}
+    for name in ("VERTEX", "FRAGMENT", "SKY_VERTEX", "SKY_FRAGMENT"):
+        block = renderer.split(f"private static final String {name} =", 1)[1]
+        tokens = re.match(r'\s*((?:"(?:\\.|[^"\\])*"\s*\+?\s*)+);', block)
+        if tokens is None:
+            raise ValueError(f"Cannot extract {name}; update preview exporter")
+        constants[name] = "".join(ast.literal_eval(s) for s in
+                                  re.findall(r'"(?:\\.|[^"\\])*"', tokens[1]))
+    (OUT / "shaders.json").write_text(json.dumps(constants), encoding="utf-8")
+    model = ROOT / "app/src/main/assets/bear-racer/racer.brm"
+    if model.stat().st_size > 314572800:
+        raise ValueError("Model exceeds file limit")
+    shutil.copyfile(model, OUT / "racer.brm")
+    shutil.copyfile(ROOT / "tools/bear_racer_preview.html", OUT / "index.html")
+    print(f"Exported Android geometry and shaders to {OUT}", flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--export-only", action="store_true")
+    parser.add_argument("--port", type=int, default=8765)
+    args = parser.parse_args()
+    export()
+    if not args.export_only:
+        print(f"Scene preview: http://127.0.0.1:{args.port}", flush=True)
+        handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(OUT))
+        http.server.ThreadingHTTPServer(("127.0.0.1", args.port), handler).serve_forever()

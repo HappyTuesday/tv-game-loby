@@ -103,6 +103,8 @@ final class BearRacerRenderer {
     private final Typeface bold = Typeface.create("sans-serif", Typeface.BOLD);
     private final Typeface regular = Typeface.create("sans-serif", Typeface.NORMAL);
     private final Rect src = new Rect();
+    // Alpha footprint of the bundled 1600 x 1800 fallback sprite.
+    private final Rect riderBounds = new Rect(114, 191, 1364, 1636);
     private final RectF dst = new RectF();
     private final RectF rect = new RectF();
     private final Path path = new Path();
@@ -266,6 +268,15 @@ final class BearRacerRenderer {
     }
 
     void draw(Canvas canvas, int width, int height) {
+        draw(canvas, width, height, false);
+    }
+
+    void setPlayerAnchor(float x, float y) {
+        playerScreenX = x;
+        playerGroundY = y;
+    }
+
+    void draw(Canvas canvas, int width, int height, boolean realtime) {
         if (width <= 0 || height <= 0) return;
         bufferWidth = width;
         bufferHeight = height;
@@ -280,7 +291,13 @@ final class BearRacerRenderer {
         if (phase == 0) {
             drawTitle(canvas);
         } else {
-            drawPlayScene(canvas);
+            if (realtime) {
+                drawSpeedLines(canvas, board.level());
+                drawParticles(canvas);
+                drawFloaters(canvas);
+            } else {
+                drawPlayScene(canvas);
+            }
             if (phase == 1) {
                 drawHud(canvas);
                 drawCallout(canvas);
@@ -1090,7 +1107,8 @@ final class BearRacerRenderer {
             float x = W / 2f + (BearRacerBoard.roadOffset(level, board.obstacleZ(i))
                     - board.playerX() * ROAD_HALF_WORLD * .52f) * (half / ROAD_HALF_WORLD)
                     + board.obstacleLane(i) * half;
-            float size = Math.max(7f, 155f * half / (W * ROAD_SCALE[level] * .92f));
+            float size = half * (2f * BearRacerBoard.obstacleHalfWidth(
+                    board.obstacleType(i)) / BearRacerBoard.ROAD_HALF_WIDTH);
             float fog = clamp01((z - 60f) / 170f) * .55f;
             drawObstacle(canvas, level, board.obstacleType(i), x, y, size, fog);
         }
@@ -1104,7 +1122,7 @@ final class BearRacerRenderer {
             float x = W / 2f + (BearRacerBoard.roadOffset(level, board.pickupZ(i))
                     - board.playerX() * ROAD_HALF_WORLD * .52f) * (half / ROAD_HALF_WORLD)
                     + board.pickupLane(i) * half;
-            float size = Math.max(5f, 46f * half / (W * ROAD_SCALE[level] * .92f));
+            float size = half * BearRacerBoard.HONEY_HALF_WIDTH / BearRacerBoard.ROAD_HALF_WIDTH;
             float bob = (float) Math.sin(clock * 4f + i) * size * .18f;
             paint.setColor(0x66ffd166);
             canvas.drawCircle(x, y - size * 1.4f + bob, size * 1.45f, paint);
@@ -1331,7 +1349,7 @@ final class BearRacerRenderer {
 
     private void drawPlayer(Canvas canvas, int level) {
         float camX = board.playerX() * ROAD_HALF_WORLD * .52f;
-        float d = 2.2f;
+        float d = BearRacerBoard.PLAYER_DEPTH;
         float p = CAMERA_DEPTH / (CAMERA_DEPTH + d);
         float half = W * ROAD_SCALE[level] * p;
         float x = W / 2f + (BearRacerBoard.roadOffset(level, board.distance() + d)
@@ -1343,30 +1361,31 @@ final class BearRacerRenderer {
         playerGroundY = ground;
         float speedNorm = clamp01((board.speed() - 30f) / 190f);
         float tilt = board.steer() * .16f + board.curve() * .10f;
+        float carWidth = half * 2f * BearRacerBoard.CAR_HALF_WIDTH
+                / BearRacerBoard.ROAD_HALF_WIDTH;
         ensureRider();
         if (rider != null) {
-            float spriteH = 400f + (board.boosting() ? 4f : 0f);
-            float spriteW = spriteH * rider.getWidth() / rider.getHeight();
-            float anchorX = .47536835f;
-            float anchorTop = (1f - .13042322f) * spriteH;
+            float spriteH = carWidth * riderBounds.height() / riderBounds.width();
+            float anchorTop = ((1f - .13042322f) * rider.getHeight() - riderBounds.top)
+                    / riderBounds.height() * spriteH;
             paint.setColor(0x66060a0e);
-            canvas.drawOval(x - 138f, ground - 10f, x + 138f, ground + 36f, paint);
+            canvas.drawOval(x - carWidth * .55f, ground - carWidth * .04f,
+                    x + carWidth * .55f, ground + carWidth * .14f, paint);
             canvas.save();
             canvas.translate(x, ground);
             canvas.rotate(tilt * 10f);
-            dst.set(-anchorX * spriteW, -anchorTop,
-                    -anchorX * spriteW + spriteW, -anchorTop + spriteH);
-            canvas.drawBitmap(rider, null, dst, photoPaint);
+            dst.set(-carWidth / 2, -anchorTop, carWidth / 2, -anchorTop + spriteH);
+            canvas.drawBitmap(rider, riderBounds, dst, photoPaint);
             canvas.restore();
         } else {
-            drawRacerFallback(canvas, x, ground, .56f, tilt, speedNorm,
+            drawRacerFallback(canvas, x, ground, carWidth / 410f, tilt, speedNorm,
                     board.boosting(), board.throttle() < 0);
         }
         if (hornPulse > 0f) {
             line.setColor(alpha(0xffffe08a, (int) (200 * hornPulse)));
             line.setStrokeWidth(3f);
             float pulse = (1f - hornPulse) * 80f + 22f;
-            canvas.drawCircle(x + 55f, ground - 245f, pulse, line);
+            canvas.drawCircle(x + carWidth * .3f, ground - carWidth * .9f, pulse, line);
         }
     }
 
