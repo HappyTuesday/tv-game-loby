@@ -51,7 +51,7 @@ public final class SceneExport {
  static void write(BearRacerMesh mesh,Path path)throws Exception{
   float[] data=GLES20.buffers.get(mesh.bufferId());
   ByteBuffer b=ByteBuffer.allocate(8+data.length*4).order(ByteOrder.LITTLE_ENDIAN);
-  b.put(new byte[]{66,82,77,49});b.putInt(data.length/10);
+  b.put(new byte[]{66,82,77,50});b.putInt(data.length/BearRacerMesh.FLOATS);
   for(float v:data)b.putFloat(v);
   Files.write(path,b.array());mesh.release();
  }
@@ -117,7 +117,8 @@ def export():
     subprocess.run([java, "-cp", str(OUT / "classes"),
                     "tv.gamelobby.android.SceneExport", str(OUT)], check=True)
     constants = {}
-    for name in ("VERTEX", "FRAGMENT", "SKY_VERTEX", "SKY_FRAGMENT"):
+    for name in ("VERTEX", "FRAGMENT", "SKY_VERTEX", "SKY_FRAGMENT",
+                 "SHADOW_VERTEX", "SHADOW_FRAGMENT"):
         block = renderer.split(f"private static final String {name} =", 1)[1]
         tokens = re.match(r'\s*((?:"(?:\\.|[^"\\])*"\s*\+?\s*)+);', block)
         if tokens is None:
@@ -125,10 +126,12 @@ def export():
         constants[name] = "".join(ast.literal_eval(s) for s in
                                   re.findall(r'"(?:\\.|[^"\\])*"', tokens[1]))
     (OUT / "shaders.json").write_text(json.dumps(constants), encoding="utf-8")
-    model = ROOT / "app/src/main/assets/bear-racer/racer.brm"
-    if model.stat().st_size > 314572800:
-        raise ValueError("Model exceeds file limit")
-    shutil.copyfile(model, OUT / "racer.brm")
+    for name in ("racer.brm", "racer-body.brm", "racer-wheel.brm",
+                 "surface-detail.png", "surface-normal.png"):
+        asset = ROOT / "app/src/main/assets/bear-racer" / name
+        if asset.stat().st_size > 314572800:
+            raise ValueError(f"Asset exceeds file limit: {asset}")
+        shutil.copyfile(asset, OUT / name)
     shutil.copyfile(ROOT / "tools/bear_racer_preview.html", OUT / "index.html")
     print(f"Exported Android geometry and shaders to {OUT}", flush=True)
 

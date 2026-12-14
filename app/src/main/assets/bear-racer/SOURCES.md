@@ -1,9 +1,10 @@
 # 小熊赛车 · 素材与模型来源
 
-## 0.15.0 实时 3D 原创资产
+## 0.16.0 实时 3D 原创资产
 
 - `racer.brm` 来自 `tools/model_bear_racer_3d.py`，使用 Blender 3.3.21 程序化建模；包含小熊、头盔、围巾、敞篷车身、尾翼、车轮、轮圈与车灯，无第三方模型、贴图或采样。
-- 可编辑源文件为 `assets/bear-racer/racer-3d.blend`，展示图为同目录 `racer-3d-preview.png`；运行模型为 BRM1 网格（17952 顶点、718088 字节，位置/法线/顶点色/发光参数）。材质颜色在导出时由 Blender linear 转为 sRGB。
+- 可编辑源文件为 `assets/bear-racer/racer-3d.blend`，展示图为同目录 `racer-3d-preview.png`。BRM2 增加材质类型、粗糙度、金属度和细节尺度；整包 `racer.brm` 为 53,052 顶点、2,970,920 字节；优先加载的 `racer-body.brm` 为 36,924 顶点、2,067,752 字节，`racer-wheel.brm` 为 4,032 顶点、225,800 字节。单轮绕局部 X 轴滚动，左右镜像复用；分件不可用时加载整包。加载器仍兼容 BRM1。材质颜色在导出时由 Blender linear 转为 sRGB。
+- `surface-detail.png` 与 `surface-normal.png`（各 1024 × 1024）由 `tools/generate_bear_racer_materials.py` 仅用 Python 标准库原创生成，无外部贴图、照片采样或授权依赖。前者 RGBA 分别存矿物颗粒、石纹、木纹、织物纤维；后者 RG 为周期高度场的中心差分斜率、B 为微遮蔽、A 为粗糙度调制，均按线性数据读取，alpha 不预乘。生成命令：`python tools/generate_bear_racer_materials.py`。
 - 生成命令：`blender --background --python tools/model_bear_racer_3d.py -- --preview`。手工编辑源文件后，使用 `blender --background assets/bear-racer/racer-3d.blend --python tools/model_bear_racer_3d.py -- --export-only` 保留编辑并重新导出。
 - 道路、护栏、沙丘、仙人掌、椰树、桥塔、钢缆、隧道、城市建筑、障碍和蜂蜜由 `BearRacerCourse` / `BearRacerGlRenderer` 原创程序化生成。所有新增模型和脚本作为本项目原创资产随仓库分发。
 - 以下照片和离线渲染精灵继续用于标题页及 Canvas 兼容路径，保留原始来源、修改记录和许可；新增实时 3D 网格不从这些照片提取纹理。
