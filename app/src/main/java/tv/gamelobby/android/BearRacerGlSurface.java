@@ -173,26 +173,42 @@ final class BearRacerGlSurface extends SurfaceView implements SurfaceHolder.Call
             display = egl.eglGetDisplay(EGL10.EGL_DEFAULT_DISPLAY);
             if (display == EGL10.EGL_NO_DISPLAY
                     || !egl.eglInitialize(display, new int[2])) throw eglError(egl, "initialize");
-            int[] attributes = {EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8,
-                    EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_DEPTH_SIZE, 16,
-                    EGL10.EGL_SURFACE_TYPE, EGL10.EGL_WINDOW_BIT,
-                    0x3040, 4, EGL10.EGL_NONE}; // EGL_RENDERABLE_TYPE, ES2_BIT
-            EGLConfig[] configs = new EGLConfig[1];
-            int[] count = new int[1];
-            if (!egl.eglChooseConfig(display, attributes, configs, 1, count)
-                    || count[0] == 0) throw eglError(egl, "choose config");
-            context = egl.eglCreateContext(display, configs[0], EGL10.EGL_NO_CONTEXT,
-                    new int[]{0x3098, 2, EGL10.EGL_NONE});
-            if (context == null || context == EGL10.EGL_NO_CONTEXT) {
-                throw eglError(egl, "create context");
+            EGLConfig config = null;
+            String failedOp = "choose config";
+            for (int samples : new int[]{4, 2, 0}) {
+                EGLConfig candidate = chooseConfig(egl, display, samples);
+                if (candidate == null) { failedOp = "choose config"; continue; }
+                EGLContext tryCtx = egl.eglCreateContext(display, candidate, EGL10.EGL_NO_CONTEXT,
+                        new int[]{0x3098, 2, EGL10.EGL_NONE});
+                if (tryCtx == null || tryCtx == EGL10.EGL_NO_CONTEXT) {
+                    failedOp = "create context";
+                    continue;
+                }
+                synchronized (gate) {
+                    if (!active()) {
+                        egl.eglDestroyContext(display, tryCtx);
+                        return;
+                    }
+                }
+                EGLSurface trySurface = egl.eglCreateWindowSurface(display, candidate, getHolder(), null);
+                if (trySurface == null || trySurface == EGL10.EGL_NO_SURFACE) {
+                    egl.eglDestroyContext(display, tryCtx);
+                    failedOp = "create surface";
+                    continue;
+                }
+                if (!egl.eglMakeCurrent(display, trySurface, trySurface, tryCtx)) {
+                    egl.eglDestroySurface(display, trySurface);
+                    egl.eglDestroyContext(display, tryCtx);
+                    failedOp = "make current";
+                    continue;
+                }
+                config = candidate;
+                context = tryCtx;
+                surface = trySurface;
+                break;
             }
-            synchronized (gate) { if (!active()) return; }
-            surface = egl.eglCreateWindowSurface(display, configs[0], getHolder(), null);
-            if (surface == null || surface == EGL10.EGL_NO_SURFACE
-                    || !egl.eglMakeCurrent(display, surface, surface, context)) {
-                throw eglError(egl, "create surface");
-            }
-            renderer.onSurfaceCreated(null, configs[0]);
+            if (config == null) throw eglError(egl, failedOp);
+            renderer.onSurfaceCreated(null, config);
             int drawnWidth = 0, drawnHeight = 0;
             while (!renderer.failed) {
                 int w, h;
@@ -234,6 +250,27 @@ final class BearRacerGlSurface extends SurfaceView implements SurfaceHolder.Call
                 }
             }
         }
+    }
+
+    private static EGLConfig chooseConfig(EGL10 egl, EGLDisplay display, int samples) {
+        EGLConfig[] configs = new EGLConfig[1];
+        int[] count = new int[1];
+        int[] attributes = samples > 0 ? new int[]{
+                EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8,
+                EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_DEPTH_SIZE, 16,
+                EGL10.EGL_SURFACE_TYPE, EGL10.EGL_WINDOW_BIT,
+                0x3040, 4, 0x3032, 1, 0x3031, samples, EGL10.EGL_NONE
+        } : new int[]{
+                EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8,
+                EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_DEPTH_SIZE, 16,
+                EGL10.EGL_SURFACE_TYPE, EGL10.EGL_WINDOW_BIT,
+                0x3040, 4, EGL10.EGL_NONE
+        };
+        if (egl.eglChooseConfig(display, attributes, configs, 1, count)
+                && count[0] > 0 && configs[0] != null) {
+            return configs[0];
+        }
+        return null;
     }
 
     private static IllegalStateException eglError(EGL10 egl, String operation) {

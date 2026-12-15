@@ -45,7 +45,7 @@ import java.nio.file.*;
 import java.io.*;
 import android.opengl.GLES20;
 public final class SceneExport {
- BearRacerMesh honey,shadow;
+ BearRacerMesh honey,shadow,flame;
  BearRacerMesh[] obstacles=new BearRacerMesh[4];
  __CREATE_OBJECTS__
  static void write(BearRacerMesh mesh,Path path)throws Exception{
@@ -60,20 +60,25 @@ public final class SceneExport {
   SceneExport exporter=new SceneExport();exporter.createObjects();
   write(exporter.honey,out.resolve("honey.brm"));
   write(exporter.shadow,out.resolve("shadow.brm"));
+  write(exporter.flame,out.resolve("flame.brm"));
   for(int i=0;i<4;i++)write(exporter.obstacles[i],out.resolve("obstacle"+i+".brm"));
   try(PrintWriter json=new PrintWriter(out.resolve("courses.json").toFile(),"UTF-8")){
    json.print("[");
    for(int level=0;level<4;level++){
     if(level>0)json.print(",");
     int count=(int)Math.ceil((BearRacerBoard.goal(level)+360)/BearRacerCourse.CHUNK);
-    for(int i=0;i<count;i++)write(BearRacerCourse.build(level,i),
-      out.resolve("course"+level+"-"+i+".brm"));
+    java.util.List<Integer> lightChunks=new java.util.ArrayList<>();
+    for(int i=0;i<count;i++){
+     write(BearRacerCourse.build(level,i),out.resolve("course"+level+"-"+i+".brm"));
+     BearRacerMesh lm=BearRacerCourse.buildLights(level,i);
+     if(lm!=null){write(lm,out.resolve("courseLights"+level+"-"+i+".brm"));lightChunks.add(i);}
+    }
     BearRacerBoard b=new BearRacerBoard(new BearRacerBoard.Listener(){
      public void onHoney(int p,int c){} public void onCrash(int h){}
      public void onCheckpoint(int i){} public void onZone(BearRacerBoard.Zone z,boolean e){}
      public void onFinish(){} public void onFailed(){}
     });b.start(level);
-    json.print("{\"count\":"+count+",\"goal\":"+b.goal()+",\"sky\":"+BearRacerCourse.SKY[level]
+    json.print("{\"count\":"+count+",\"lights\":"+lightChunks.toString()+",\"goal\":"+b.goal()+",\"sky\":"+BearRacerCourse.SKY[level]
       +",\"fog\":"+BearRacerCourse.FOG[level]+",\"centers\":[");
     for(int i=0;i<1400;i++){if(i>0)json.print(",");json.print(BearRacerBoard.roadOffset(level,i*2));}
     json.print("],\"obstacles\":[");
@@ -94,6 +99,33 @@ def small_text(path):
     if path.stat().st_size > 314572800:
         raise ValueError(f"File exceeds 300 MiB: {path}")
     return path.read_text(encoding="utf-8")
+
+
+def extract_fx(renderer):
+    def floats(text):
+        return [float(x.rstrip("fF")) for x in re.findall(r"-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?[fF]?", text)]
+
+    def vec_array(name):
+        block = re.search(rf"float\[\]\[\]\s+{name}\s*=\s*\{{([\s\S]*?)\}};", renderer)[1]
+        rows = []
+        for entry in re.findall(r"(?:normalizeVec\(([^)]+)\)|\{([^}]+)\})", block):
+            nums = floats(entry[0] or entry[1])
+            if entry[0]:
+                l = (nums[0] ** 2 + nums[1] ** 2 + nums[2] ** 2) ** 0.5
+                nums = [v / l for v in nums]
+            rows.append(nums)
+        return rows
+
+    def scalar_array(name):
+        block = re.search(rf"float\[\]\s+{name}\s*=\s*\{{([^}}]+)\}};", renderer)[1]
+        return floats(block)
+
+    keys2d = ("SUN_DIR", "SUN_COLOR", "GROUND_BOUNCE", "RIM_COLOR", "LIFT", "GAIN")
+    keys1d = ("EXPOSURE", "SATURATION", "AMBIENT_BASE", "SUN_BASE", "HEIGHT_FOG")
+    fx = {k: vec_array(k) for k in keys2d}
+    for k in keys1d:
+        fx[k] = scalar_array(k)
+    return fx
 
 
 def export():
@@ -126,6 +158,7 @@ def export():
         constants[name] = "".join(ast.literal_eval(s) for s in
                                   re.findall(r'"(?:\\.|[^"\\])*"', tokens[1]))
     (OUT / "shaders.json").write_text(json.dumps(constants), encoding="utf-8")
+    (OUT / "fx.json").write_text(json.dumps(extract_fx(renderer)), encoding="utf-8")
     for name in ("racer.brm", "racer-body.brm", "racer-wheel.brm",
                  "surface-detail.png", "surface-normal.png"):
         asset = ROOT / "app/src/main/assets/bear-racer" / name

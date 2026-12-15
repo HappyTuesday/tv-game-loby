@@ -104,9 +104,18 @@ public final class BearRacerEglCheck {
     check(!renderer.ready,"failed session not ready: "+stage);
     if(!stage.equals("display"))check(egl.terminated>0,"display released: "+stage);
    }
+   FakeEgl eglMsaaSurf=new FakeEgl();BearRacerGlRenderer renMsaaSurf=new BearRacerGlRenderer();
+   eglMsaaSurf.failMsaaSurface=true;
+   BearRacerGlSurface viewMsaaSurf=start(eglMsaaSurf,renMsaaSurf);
+   await(()->renMsaaSurf.ready,"MSAA surface failure falls back to 0x");
+   check(!renMsaaSurf.failed&&eglMsaaSurf.configAttempts>=3,"retried down to 0x on MSAA surface failure");
+   viewMsaaSurf.onDetachedFromWindow();
+
    FakeEgl egl=new FakeEgl();BearRacerGlRenderer renderer=new BearRacerGlRenderer();
+   egl.rejectMsaa=true;
    BearRacerGlSurface view=start(egl,renderer);
-   await(()->renderer.ready,"first frame presented");
+   await(()->renderer.ready,"first frame presented without MSAA");
+   check(egl.configAttempts>=3,"probed 4x/2x MSAA then fell back to 0x");
    int frames=renderer.frames;
    view.onPause();view.requestRender();Thread.sleep(30);
    check(renderer.frames==frames&&!renderer.ready,"paused without drawing");
@@ -139,20 +148,27 @@ public final class BearRacerEglCheck {
   }finally{for(BearRacerGlSurface view:surfaces)view.onDetachedFromWindow();}
  }
  static final class FakeEgl implements EGL10 {
-  volatile String stage="";volatile int terminated;
+  volatile String stage="";volatile int terminated,configAttempts;volatile boolean rejectMsaa,failMsaaSurface;
+  static final EGLConfig MSAA_CFG=new EGLConfig(),BASE_CFG=new EGLConfig();
   public EGLDisplay eglGetDisplay(Object o){return stage.equals("display")?EGL_NO_DISPLAY:new EGLDisplay();}
   public boolean eglInitialize(EGLDisplay d,int[] v){
    if(stage.equals("throw"))throw new IllegalStateException("injected EGL exception");
    return !stage.equals("initialize");
   }
   public boolean eglChooseConfig(EGLDisplay d,int[] a,EGLConfig[] c,int n,int[] count){
-   count[0]=stage.equals("config")?0:1;c[0]=new EGLConfig();return true;
+   configAttempts++;
+   if(stage.equals("config")){count[0]=0;return true;}
+   boolean msaa=false;
+   if(a!=null){for(int v:a){if(v==0x3032){msaa=true;break;}}}
+   if(rejectMsaa&&msaa){count[0]=0;return true;}
+   count[0]=1;c[0]=msaa?MSAA_CFG:BASE_CFG;return true;
   }
   public EGLContext eglCreateContext(EGLDisplay d,EGLConfig c,EGLContext s,int[] a){
    return stage.equals("context")?EGL_NO_CONTEXT:new EGLContext();
   }
   public EGLSurface eglCreateWindowSurface(EGLDisplay d,EGLConfig c,Object w,int[] a){
-   return stage.equals("surface")?EGL_NO_SURFACE:new EGLSurface();
+   if(stage.equals("surface")||(failMsaaSurface&&c==MSAA_CFG))return EGL_NO_SURFACE;
+   return new EGLSurface();
   }
   public boolean eglMakeCurrent(EGLDisplay d,EGLSurface a,EGLSurface b,EGLContext c){return !stage.equals("current");}
   public boolean eglSwapBuffers(EGLDisplay d,EGLSurface s){return !stage.equals("swap");}

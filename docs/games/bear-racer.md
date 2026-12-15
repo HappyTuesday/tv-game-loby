@@ -1,5 +1,15 @@
 # 小熊赛车（bear-racer）
 
+## 2026-12-15 光学质感、造型与构图优化（0.16.0 二期）
+
+- **原因与依据。** 针对 [c评审.md](../reviews/c评审.md) 对 `5037bab` 的批判性评审：0.16.0 一期完成了 4K 缓冲与纹理/阴影管线，但 Reinhard 色调映射抬暗压亮、光比过软（1:2.5）、光源与天空太阳方向矛盾且天空不随转弯转动、缺失几何 AO、单靠随机噪点且植物错用 `FUR`、车漆误设金属度与未归一化高光，导致画面呈「灰、平、玩具积木感」。
+- **工程与美术补充看法。** ① 沙漠黄昏与晴天关采用**前侧斜向三七侧逆光**（非正逆光），兼顾长影/轮廓光与 5 岁儿童对车尾及小熊的可读性；② 清漆粗糙度控制在 0.12–0.16 区间并配合三段地平线环境反射，避免多边形高光折痕；③ 车模 AO 采用 Blender 评估网格 + 地面平面的确定性 BVH 半球射线烘焙并乘入线性顶点色，不改变 BRM2 14-float 步长，零额外 GPU 开销。
+- **方案与改动范围。**
+  - **光学与色彩（A 阶段）：** 切换 ACES Filmic 色调映射、每关曝光与色彩分级（Lift/Gain/Saturation），重调四关色板（沙漠落实暖色黄昏）；光比拉至约 1:5 并加按关区分的半球地面反弹光与轮廓光；主光照、阴影矩阵、天空太阳与云层共用世界空间 `uSunDir` 与相机基向量；车漆改非金属底漆 + 清漆瓣 + 能量归一化 Blinn-Phong + 三段地平线反射；水面改 `metallic=0` 电介质；发光体推入 HDR（4×–8×）实现自然高光溢出。
+  - **纹理、平滑法线与氛围（B 阶段）：** 重写 `generate_bear_racer_materials.py` 为多尺度 fBm + Worley + 沙丘风纹语义纹理，新增 `BearRacerMesh.FOLIAGE`（`9`）并将 `CONTACT` 移至 `10`；赛道与路肩加入道路随形变化；`BearRacerMesh` 增加平滑圆台/圆锥与六边管 `tube()` 取代平直棱柱与十字纸片；加入隧道周期顶灯照明、车载双前大灯光锥、外滩路灯地面光斑/光晕、双层低频动态水波与外滩江面灯火倒影、冲刺 3D 尾焰；启用阴影区减弱重复圆片阴影；`BearRacerGlSurface` 增加 `4× → 2× → 0` MSAA 探测。
+  - **建模、地标与构图（C 阶段）：** 修复 Blender 非等比缩放下倒角变形，重做流线车身、轮拱与波浪形布料围巾；仙人掌改平底着地，程序几何底部全部加接地压暗；花江大桥改为两座标志性主塔、东方明珠全程唯一且外滩建筑加入多样轮廓与随机亮窗；镜头拉近至约 `-7.0 m`、高度 `+3.4 m`、`FOV 60°`（冲刺 `66°`）并加弯道微横滚。
+- **兼容性边界。** 不改动 `BearRacerBoard` 固定步长、米制碰撞足迹（1.9 m × 3.3 m）、输入映射、排行榜、解锁进度、`BRM2` 14-float 布局与 Canvas 回退路径。
+
 ## 2026-12-14 4K 材质与光影细化（0.16.0）
 
 - **原因与边界。** 0.15.0 的实时模型使用纯色、逐顶点光照与硬边圆片投影，4K 近景缺少轮胎、车漆、毛绒、路面和石材细节。本轮只改小熊赛车的渲染、原创模型、材质资源及场景检查工具；不修改驾驶规则、米制碰撞盒、输入、存档、音频、排行或解锁键。
@@ -265,6 +275,19 @@
 - [ ] 1080p 与 4K 配 1080p 界面两种显示模式完成模拟器回归，记录截图、布局与绘图尺寸、帧时间和内存。
 
 ## 实施与验证记录
+
+### 0.16.0 二期：光学质感、造型、构图与二轮评审闭环（2026-12-15）
+
+- **模型与材质贴图。** `tools/model_bear_racer_3d.py` 经 Blender 3.3.21 重建并烘焙确定性 BVH 半球顶点 AO，导出 `racer.brm`（48,552 顶点 / 2,718,920 字节）、`racer-body.brm`（30,504 顶点 / 1,708,232 字节）与 `racer-wheel.brm`（4,512 顶点 / 252,680 字节），运行时唯一上传顶点数 `35,016`；修正非等比缩放倒角、缩小座椅与头枕露出小熊橙色赛服，并重做向右后飘扬波浪围巾、侧裙、轮拱及非金属清漆/深红 HDR 尾灯。`tools/generate_bear_racer_materials.py` 生成语义化 1024² `surface-detail.png`（1,592,118 字节）与 `surface-normal.png`（1,819,755 字节），分离云层 `G` 通道与沙漠地面程序化风吹沙纹。
+- **渲染、场景与 EGL。** `BearRacerGlRenderer` 接入 ACES Filmic 色调映射与四关分级日照 `SUN_DIR`、动态体 `uRimMask` 分离与角色补光、8 点旋转泊松阴影 PCF、非金属清漆 + 粗糙度高光收敛、`SKY_FRAGMENT` 高精度防护与极小角距太阳圆盘、按弯道肋对齐隧道顶灯、随车身偏航转动前灯、外滩压暗地面/夜天及 `1.9/4.2/3.4/6.2` 分级 HDR 自发光、分相黄浦江波光、加法混合 `chunkLights` 光斑及 3D 冲刺尾焰；`BearRacerMesh` 新增 `FOLIAGE`（`9`）、`CONTACT`（`10`）、`LIGHTPOOL`（`11`）及平直法线 `pyramid()`；`BearRacerCourse` 落实沙漠暖色黄昏、仙人掌肘节/接地（`y - 0.12f`）、花江双主塔、唯一东方明珠及外滩交错路灯同坐标地面光斑；`BearRacerGlSurface` 将 `chooseConfig + eglCreateContext + eglCreateWindowSurface + eglMakeCurrent` 纳入 `4× → 2× → 0` MSAA 降级重试环。
+- **同源预览导出。** `tools/preview_bear_racer.py` 从 Java 导出 `courseLights*.brm`、`flame.brm` 与 `fx.json`，`tools/check_bear_racer_preview.cjs` 在每一步执行 `window.previewCheckGl()` 检查 `glGetError()`。
+- **校验结果。**
+  - `BearRacerBoardCheck`：122 项规则检查全部通过；
+  - `python tools/check_bear_racer_egl.py`：55 项 EGL 控制流与 `4× → 2× → 0` MSAA 会话重试（含表面创建故障注入）检查全部通过；
+  - `python tools/check_bear_racer_graphics.py`：55 项资源/降级检查、30 项半精度检查及模型边界/法线/拆分复原检查全部通过；
+  - `gradlew.bat --offline "-Pandroid.overridePathCheck=true" :app:assembleDebug :app:lintDebug`：构建成功（0 错误）；
+  - `node tools/check_bear_racer_preview.cjs`（连续运行 3 次）：同源无头 WebGL 1080p 四关、快切、右转、冲刺/刹车、隧道、3840 × 2160 四关、4K 桥梁、`mediump` 编译与 4K 渲染、关闭阴影全部通过（3 轮均 `pass: true`、`glError: 0`、`errors: []`）。
+- **未测范围与后续。** 本次环境无 ADB 设备与电视真机，原生双 Surface 合成、实际 GPU 4×/2× MSAA 表现、MiTV-ASTRO 4K 帧时间/jank/PSS 与实机手柄手感仍待真机实测；待独立复审与验收确认。
 
 ### 0.16.0（2026-12-14）
 
