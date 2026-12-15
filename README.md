@@ -84,6 +84,8 @@
 
 小熊敞篷赛车由 Blender 建模，运行时直接绘制网格；道路、沙丘、椰树、桥塔、钢缆、隧道和城市建筑使用统一的世界坐标，配合阻尼跟随镜头、连续雾色和冲刺视野变化。车辆与障碍共享米制尺寸，扫掠碰撞覆盖高速前进和横向移动；松开方向键减速回正，反向转向更快。HUD 继续由 Canvas 绘制，两层均按最终物理分辨率输出。
 
+0.17.0 为小熊赛车加入 12-chunk 场景流式构建、15 个 Blender 场景预制件、ETC1 纹理图集和车模 UV 涂装；主画面继续按原生 4K MSAA 直绘，另加选择性低分辨率 Bloom 与事件驱动粒子反馈（轮胎尘、冲刺尾翼、蜂蜜、撞车、充能、横风与检查点），并新增帧时间统计和自动质量降档。规则、榜单、解锁进度与 Canvas 回退保持兼容。
+
 0.16.0 细化了倒角车身、五辐轮毂、胎纹、服装和风景，四轮随里程滚动、前轮随转向打角，刹车与冲刺有轻微车身俯仰。车漆、金属、橡胶、毛绒、石材、木材和水面使用不同粗糙度、原创细节/微法线纹理与逐像素光照；近景使用 48 m 范围的柔化投影。纹理异常使用中性材质，高精度或阴影目标不可用时保留柔和接触阴影。
 
 标题卡片继续使用原照片；API 26 以下、3D 初始化或绘制失败时自动回到完整 Canvas 玩法。照片与旧车辆精灵的来源、许可见 [`SOURCES.md`](app/src/main/assets/bear-racer/SOURCES.md)，原署名保留。音效和循环音乐沿用项目原创合成素材，榜单、解锁进度和旧存档兼容。
@@ -102,7 +104,7 @@ python tools/preview_bear_racer.py
 
 预览地址为 `http://127.0.0.1:8765`，支持四地图、位置滑块、左右转向和空格巡航；它用于场景检查，不包含 Android 的碰撞、成绩、音频和生命周期。启动预览后可用 Playwright 运行 `node tools/check_bear_racer_preview.cjs`，通过 `PLAYWRIGHT_MODULE`、`BROWSER_EXECUTABLE`、`PREVIEW_URL` 环境变量指定已有安装和地址。它检查四关 1080p/原生 4K 缓冲、隧道、切图、转向、阴影开关及低精度 shader 分支。
 
-最新规则检查 122 项、`python tools/check_bear_racer_egl.py` 的 51 项故障注入通过；`python tools/check_bear_racer_graphics.py` 检查真实材质/网格代码的 55 项资源异常、BRM1/BRM2 兼容性、30 组半精度距离/方向，以及实际模型尺寸、法线和拆件复原。Android 构建与 lint、同源 WebGL 1080p/4K 场景检查通过。本次环境没有 Android 设备，双 Surface 合成、电视手感、暂停/Home/重建、手柄、4K 帧时间与内存仍需实测，不代表已经达到 4K 60 fps。完整记录见 [游戏文档](docs/games/bear-racer.md)。
+最新规则检查 122 项通过，`python tools/check_bear_racer_perf.py` 检查帧时间分位数与自动降档 52 项、`python tools/check_bear_racer_egl.py` 的 55 项故障注入、`python tools/check_bear_racer_graphics.py` 的 67 项资源异常、BRM1/BRM2/BRM3 兼容性、30 组半精度距离/方向以及实际模型尺寸、法线、拆件复原和资源同源校验。Android 构建与 lint、同源 WebGL 1080p/4K 场景检查通过。本次环境没有 Android 设备，双 Surface 合成、电视手感、暂停/Home/重建、手柄、4K 帧时间与内存仍需实测，不代表已经达到 4K 60 fps。完整记录见 [游戏文档](docs/games/bear-racer.md)。
 
 ## 在电视上测试手柄
 
@@ -183,6 +185,10 @@ rm -rf /tmp/snake-check
 单 APK 使用调试签名，最低 Android 5.0（API 21），目标 API 34，无原生库。机型固件对 APK 安装和桌面展示的行为以目标电视实测为准。
 
 0.1.2 使用应用 ID `tv.gamelobby.android`，会作为独立应用安装，可与早期版本同时出现在电视应用列表中。
+
+0.17.0 小熊赛车新增场景流式构建、15 个 Blender 场景预制件与 ETC1 纹理图集、选择性 Bloom、事件驱动粒子反馈以及帧时间统计和自动质量降档；保留原有规则、榜单、解锁进度和 Canvas 回退。
+
+0.16.0 细化小熊赛车车模与四关风景，车轮随里程滚动并在转向时打角；增加逐像素材质、原创细节 / 微法线纹理、近景柔化投影和局部资源降级，保留原生 4K 输出与旧网格兼容。
 
 0.15.0 将小熊赛车升级为 OpenGL ES 2.0 实时 3D，提供可编辑 Blender 赛车模型、四地图程序化风景、阻尼镜头和连续雾色；统一米制尺寸与扫掠碰撞，改善转向阻尼、快速反向和存档恢复，保留 Canvas 回退及原有进度。
 

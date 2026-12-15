@@ -289,6 +289,7 @@
   - `BearRacerBoardCheck`：122 项规则检查全部通过（`BearRacerBoard` 零改动）；
   - `gradlew.bat --offline "-Pandroid.overridePathCheck=true" :app:assembleDebug :app:lintDebug`：`BUILD SUCCESSFUL`（0 错误）；
   - `node tools/check_bear_racer_preview.cjs`：同源无头 WebGL 1080p 四关、快切、右转、冲刺/刹车、隧道、3840 × 2160 四关、4K 桥梁、`mediump` 编译与 4K 渲染、关闭阴影、关闭/恢复 Bloom 全部通过（`pass: true`、`glError: 0`、`errors: []`），并已人工核验最新 4K 截图。
+- **发布构建。** 2026-12-15 使用 JBR 21.0.6 与 Android SDK 35 执行 `./gradlew :app:assembleDebug :app:lintDebug`，构建成功；lint 0 错误、13 条警告。调试 APK 为 `game-lobby-0.17.0.apk`（`versionCode 25`、`versionName 0.17.0`、55,604,848 字节），`apksigner verify` 通过，`aapt dump badging` 确认包名 `tv.gamelobby.android`、应用名「游戏大厅」和主入口。复跑 `BearRacerBoardCheck` 122 项、`check_bear_racer_perf.py` 52 项、`check_bear_racer_egl.py` 55 项、`check_bear_racer_graphics.py` 67 项（含 30 项半精度检查、15 个 BRM3 预制件与 ETC1/PNG 同源校验）均通过。
 - **未测范围与后续。** 本次主机无连接 ADB / MiTV-ASTRO 真机，`BearRacerPerf` 实机日志（GPU 扩展、4K 帧时间 P50/P95/P99、切关耗时、PSS 内存）、原生硬件 ETC1/A2C/MSAA 效果、双 Surface 合成与手柄动态试玩仍待真机采集验收。
 
 ### 0.16.0 二期：光学质感、造型、构图与二轮评审闭环（2026-12-15）
@@ -345,6 +346,7 @@
 
 ## 变更记录
 
+- 0.17.0：小熊赛车新增 4K 场景流式构建、15 个 Blender 场景预制件与 ETC1 纹理图集、选择性 Bloom、事件驱动 VFX 与车模 UV 涂装，并加入帧时间统计和自动质量降档；保留规则、榜单、解锁进度及 Canvas 回退。
 - 0.16.0：细化小熊赛车车模与四关风景，车轮独立滚动/转向；增加 BRM2 材质、原创细节/微法线纹理、近景柔化投影与局部资源降级，保留原生 4K 输出和旧网格兼容；新增资源故障与四地图预览检查。
 - 0.15.0：小熊赛车实时 3D、原创可编辑 Blender 车辆、四关程序化风景、阻尼镜头与雾色；统一米制判定和扫掠碰撞，优化横向手感与存档去重；保留 Canvas 回退、榜单和解锁进度。
 - 0.14.0：由骑车改为赛车，替换 3D 赛车模型与喇叭音效；修复弯道中玩家投影未叠加道路横向偏移导致障碍物碰撞位置与视觉不一致的问题，并按赛车与障碍的可视足迹调整障碍物判定宽度。
