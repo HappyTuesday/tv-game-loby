@@ -10,16 +10,27 @@ import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.util.Arrays;
 
-/** Position, normal, colour/emission and surface(kind, roughness, metal, scale). */
+/** Position, normal, colour/emission, surface(kind, roughness, metal, scale) and optional UV. */
 final class BearRacerMesh {
-    static final int FLOATS = 14, STRIDE = FLOATS * 4;
+    static final int FLOATS = 14, FLOATS_UV = 16, STRIDE = FLOATS * 4;
+    static final int MAGIC_BRM1 = 0x42524d31, MAGIC_BRM2 = 0x42524d32, MAGIC_BRM3 = 0x42524d33;
     static final int PAINT = 0, ROAD = 1, STONE = 2, WOOD = 3, WATER = 4;
     static final int FUR = 5, RUBBER = 6, METAL = 7, GROUND = 8, FOLIAGE = 9, CONTACT = 10, LIGHTPOOL = 11;
     private final int buffer;
     private final int count;
+    private final int floats;
+    private final int stride;
+    final boolean hasUv;
 
     BearRacerMesh(float[] vertices) {
-        count = vertices.length / FLOATS;
+        this(vertices, FLOATS);
+    }
+
+    BearRacerMesh(float[] vertices, int floats) {
+        this.floats = floats;
+        this.stride = floats * 4;
+        this.hasUv = floats == FLOATS_UV;
+        this.count = vertices.length / floats;
         FloatBuffer data = ByteBuffer.allocateDirect(vertices.length * 4)
                 .order(ByteOrder.nativeOrder()).asFloatBuffer();
         data.put(vertices).position(0);
@@ -32,17 +43,30 @@ final class BearRacerMesh {
     }
 
     void draw(int position, int normal, int color, int surface) {
+        draw(position, normal, color, surface, -1);
+    }
+
+    void draw(int position, int normal, int color, int surface, int uv) {
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, buffer);
-        GLES20.glVertexAttribPointer(position, 3, GLES20.GL_FLOAT, false, STRIDE, 0);
-        GLES20.glVertexAttribPointer(normal, 3, GLES20.GL_FLOAT, false, STRIDE, 12);
-        GLES20.glVertexAttribPointer(color, 4, GLES20.GL_FLOAT, false, STRIDE, 24);
-        GLES20.glVertexAttribPointer(surface, 4, GLES20.GL_FLOAT, false, STRIDE, 40);
+        GLES20.glVertexAttribPointer(position, 3, GLES20.GL_FLOAT, false, stride, 0);
+        GLES20.glVertexAttribPointer(normal, 3, GLES20.GL_FLOAT, false, stride, 12);
+        GLES20.glVertexAttribPointer(color, 4, GLES20.GL_FLOAT, false, stride, 24);
+        GLES20.glVertexAttribPointer(surface, 4, GLES20.GL_FLOAT, false, stride, 40);
+        if (uv >= 0) {
+            if (hasUv) {
+                GLES20.glEnableVertexAttribArray(uv);
+                GLES20.glVertexAttribPointer(uv, 2, GLES20.GL_FLOAT, false, stride, 56);
+            } else {
+                GLES20.glDisableVertexAttribArray(uv);
+                GLES20.glVertexAttrib2f(uv, -1f, -1f);
+            }
+        }
         GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, count);
     }
 
     void drawDepth(int position) {
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, buffer);
-        GLES20.glVertexAttribPointer(position, 3, GLES20.GL_FLOAT, false, STRIDE, 0);
+        GLES20.glVertexAttribPointer(position, 3, GLES20.GL_FLOAT, false, stride, 0);
         GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, count);
     }
 
@@ -52,38 +76,86 @@ final class BearRacerMesh {
 
     int bufferId() { return buffer; }
 
-    static BearRacerMesh load(InputStream stream) throws IOException {
+    int stride() { return stride; }
+
+    int floats() { return floats; }
+
+    int bytes() { return count * stride; }
+
+    int vertexCount() { return count; }
+
+    static final class RawMesh {
+        final float[] data;
+        final int floats;
+        final int vertexCount;
+
+        RawMesh(float[] data, int floats) {
+            this.data = data;
+            this.floats = floats;
+            this.vertexCount = data.length / floats;
+        }
+    }
+
+    static RawMesh loadRaw(InputStream stream) throws IOException {
         DataInputStream input = new DataInputStream(stream);
         int magic = input.readInt();
-        if (magic != 0x42524d31 && magic != 0x42524d32) {
+        int stored, outFloats;
+        if (magic == MAGIC_BRM1) {
+            stored = 10;
+            outFloats = FLOATS;
+        } else if (magic == MAGIC_BRM2) {
+            stored = FLOATS;
+            outFloats = FLOATS;
+        } else if (magic == MAGIC_BRM3) {
+            stored = FLOATS_UV;
+            outFloats = FLOATS_UV;
+        } else {
             throw new IOException("Invalid racer mesh");
         }
         int count = Integer.reverseBytes(input.readInt());
         if (count < 3 || count > 60000 || count % 3 != 0) {
             throw new IOException("Invalid racer vertex count");
         }
-        float[] data = new float[count * FLOATS];
-        int stored = magic == 0x42524d31 ? 10 : FLOATS;
+        float[] data = new float[count * outFloats];
         for (int v = 0; v < count; v++) {
+            int base = v * outFloats;
             for (int i = 0; i < stored; i++) {
                 float value = Float.intBitsToFloat(Integer.reverseBytes(input.readInt()));
                 if (!Float.isFinite(value)) throw new IOException("Non-finite racer vertex");
-                data[v * FLOATS + i] = value;
+                data[base + i] = value;
             }
             if (stored == 10) {
-                data[v * FLOATS + 11] = .65f;
-                data[v * FLOATS + 13] = 1;
+                data[base + 11] = .65f;
+                data[base + 13] = 1f;
             }
         }
         if (input.read() != -1) throw new IOException("Unexpected racer mesh data");
-        return new BearRacerMesh(data);
+        return new RawMesh(data, outFloats);
+    }
+
+    static BearRacerMesh load(InputStream stream) throws IOException {
+        RawMesh raw = loadRaw(stream);
+        return new BearRacerMesh(raw.data, raw.floats);
     }
 
     static final class Builder {
         private float[] data = new float[8192];
         private int size;
+        private final int floats;
         private int kind = PAINT;
         private float roughness = .72f, metallic, scale = 1;
+
+        Builder() {
+            this(false);
+        }
+
+        Builder(boolean withUv) {
+            this.floats = withUv ? FLOATS_UV : FLOATS;
+        }
+
+        boolean isEmpty() {
+            return size == 0;
+        }
 
         void surface(int kind, float roughness, float metallic, float scale) {
             this.kind = kind;
@@ -94,7 +166,12 @@ final class BearRacerMesh {
 
         private void vertex(float x, float y, float z, float nx, float ny, float nz,
                 int color, float glow) {
-            if (size + FLOATS > data.length) data = Arrays.copyOf(data, data.length * 2);
+            vertexUv(x, y, z, nx, ny, nz, color, glow, -1f, -1f);
+        }
+
+        void vertexUv(float x, float y, float z, float nx, float ny, float nz,
+                int color, float glow, float u, float v) {
+            if (size + floats > data.length) data = Arrays.copyOf(data, Math.max(data.length * 2, size + floats));
             data[size++] = x; data[size++] = y; data[size++] = z;
             data[size++] = nx; data[size++] = ny; data[size++] = nz;
             data[size++] = ((color >> 16) & 255) / 255f;
@@ -103,6 +180,52 @@ final class BearRacerMesh {
             data[size++] = glow;
             data[size++] = kind; data[size++] = roughness;
             data[size++] = metallic; data[size++] = scale;
+            if (floats == FLOATS_UV) {
+                data[size++] = u;
+                data[size++] = v;
+            }
+        }
+
+        void appendRaw(RawMesh raw, float tx, float ty, float tz, float yawRad,
+                float sx, float sy, float sz, float tintR, float tintG, float tintB) {
+            if (raw == null || raw.vertexCount == 0) return;
+            int needed = raw.vertexCount * floats;
+            if (size + needed > data.length) {
+                data = Arrays.copyOf(data, Math.max(data.length * 2, size + needed));
+            }
+            float c = (float) Math.cos(yawRad), s = (float) Math.sin(yawRad);
+            float isx = Math.abs(sx) > 1e-5f ? 1f / sx : 1f;
+            float isy = Math.abs(sy) > 1e-5f ? 1f / sy : 1f;
+            float isz = Math.abs(sz) > 1e-5f ? 1f / sz : 1f;
+            float[] src = raw.data;
+            int sf = raw.floats;
+            for (int v = 0; v < raw.vertexCount; v++) {
+                int b = v * sf;
+                float lx = src[b] * sx, ly = src[b + 1] * sy, lz = src[b + 2] * sz;
+                float wx = lx * c + lz * s + tx;
+                float wy = ly + ty;
+                float wz = -lx * s + lz * c + tz;
+                float lnx = src[b + 3] * isx, lny = src[b + 4] * isy, lnz = src[b + 5] * isz;
+                float wnx = lnx * c + lnz * s;
+                float wny = lny;
+                float wnz = -lnx * s + lnz * c;
+                float nlen = (float) Math.sqrt(wnx * wnx + wny * wny + wnz * wnz);
+                if (nlen > 1e-5f) { wnx /= nlen; wny /= nlen; wnz /= nlen; }
+                data[size++] = wx; data[size++] = wy; data[size++] = wz;
+                data[size++] = wnx; data[size++] = wny; data[size++] = wnz;
+                data[size++] = Math.min(1f, src[b + 6] * tintR);
+                data[size++] = Math.min(1f, src[b + 7] * tintG);
+                data[size++] = Math.min(1f, src[b + 8] * tintB);
+                data[size++] = src[b + 9];
+                data[size++] = src[b + 10];
+                data[size++] = src[b + 11];
+                data[size++] = src[b + 12];
+                data[size++] = src[b + 13];
+                if (floats == FLOATS_UV) {
+                    data[size++] = sf == FLOATS_UV ? src[b + 14] : -1f;
+                    data[size++] = sf == FLOATS_UV ? src[b + 15] : -1f;
+                }
+            }
         }
 
         void triangle(float ax, float ay, float az, float bx, float by, float bz,
@@ -304,6 +427,6 @@ final class BearRacerMesh {
         }
 
         float[] array() { return Arrays.copyOf(data, size); }
-        BearRacerMesh upload() { return new BearRacerMesh(array()); }
+        BearRacerMesh upload() { return new BearRacerMesh(array(), floats); }
     }
 }

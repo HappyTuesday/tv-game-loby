@@ -107,6 +107,15 @@ const path = require('path');
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     await assertCleanGl('shadow-reenabled');
 
+    await page.evaluate(() => window.previewBloom(false));
+    await page.waitForFunction(() => !window.previewState.bloom);
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await assertCleanGl('bloom-disabled');
+    checks.push({ type: 'bloom-disabled', pass: true });
+    await page.evaluate(() => window.previewBloom(true));
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await assertCleanGl('bloom-reenabled');
+
     const mediumpUrl = new URL(process.env.PREVIEW_URL || 'http://127.0.0.1:8765');
     mediumpUrl.searchParams.set('mediump', '1');
     await page.goto(mediumpUrl.href, { waitUntil: 'networkidle' });

@@ -276,6 +276,21 @@
 
 ## 实施与验证记录
 
+### 0.17.0（Phase 0–4 美术资产、流式 chunk、选择性 Bloom 与 VFX 池，2026-12-15）
+
+- **Phase 0 诊断与自动降档（`BearRacerPerf.java`、`tools/check_bear_racer_perf.py`）。** 新增纯 Java 零分配 1,200 槽环形帧时间/CPU 提交耗时统计器，每 10 s 输出 P50/P95/P99、> 20 ms 掉帧率、`gaps`（> 250 ms 剔除）及当前质量档 `q=L0..L4`；渲染器 `onSurfaceCreated` 以 `try/finally` + `glGetError` 清空方式上报 GPU、MSAA 采样数、最大纹理尺寸、`highp` 位数、阴影尺寸及 8 项关键扩展（按 900 字符分段）；`loadCourse` 记录流式构建耗时与首屏常驻 VBO 字节数；集成滑动 120 帧窗口 + 迟滞自动降档梯子（`L0 全开 → L1 关 Bloom → L2 植被/VFX 减半 → L3 关实时阴影 → L4 精简着色`）。
+- **Phase 1a 格式与压缩图集（`BearRacerMesh.java`、`BearRacerMaterials.java`、`tools/generate_bear_racer_atlases.py`）。** `BearRacerMesh` 改为按网格实例可变 stride：显式兼容 `BRM1`（10→14 floats）、`BRM2`（14 floats / 56 B，地形与天空保持零膨胀）与 `BRM3`（16 floats / 64 B，含 `aUv` 仅用于 Prefab 与车模）。新增向量化硬件 ETC1 编码导出 `world-albedo-atlas.etc1`（2048² / 12 mip / 2,796,312 B）、`foliage-rgb.etc1`（1024² / 11 mip / 699,156 B）与 Alpha 覆盖率保真 `foliage-alpha.etc1`（1024² / 11 mip / 699,156 B），及 2048×64 外滩天际线倒影条带 `bund-skyline-refl.png`（10,639 B）；预览器配套同源 PNG 孪生图并经 SHA-256 校验一致。
+- **Phase 1b 选择性低分辨率 Bloom 与事件驱动 VFX 池（`BearRacerGlRenderer.java`、`BearRacerVfx.java`）。** 主场景继续直绘原生 4K MSAA 窗口缓冲（遵守清晰度约束）；新增 `960×540 → 480×270` ping-pong 选择性线性自发光 Bloom 叠加层（约 4.0 MiB，FBO 失败自动跳过）；新增基于 `gamefx-atlas` 模式的零分配 `BearRacerVfx` 对象池，由 `BearRacerBoard` 权威事件单向驱动 6 组 3D 反馈（地表轮胎尘、双尾翼冲刺 Ribbon、蜂蜜拾取汇聚、撞车分层爆点、满能脉冲、横风风丝与检查点扫光带），切关/重开/暂停统一回收。
+- **Phase 2–4 流式 chunk、15 个 Blender `BRM3` Prefab 与车模 UV（`BearRacerScenery.java`、`BearRacerCourse.java`、`tools/model_bear_racer_scenery.py`、`tools/model_bear_racer_3d.py`）。** 新增后台守护线程 `BearRacer-Course` 流式构建 12-chunk 窗口（首帧仅同步构建 3 个 chunk，降低切关耗时与常驻 VBO 内存）；Blender 3.3.21 批量烘焙 BVH AO 并导出 15 个 `BRM3` 场景 Prefab（总计 329,208 B，详见 `docs/reviews/bear-racer-0.17.0-assets.md`），覆盖花江分叉树/镂空叶卡/崖石/草簇、外滩三风格欧式立面/浦东玻璃大厦/东方明珠/行道树、沙漠棱柱仙人掌/砂岩/枯草、海岸弯曲棕榈/羽叶卡及夜间/隧道猫眼道钉；植被默认不投射实时阴影，MSAA ≥ 2 时启用 `GL_SAMPLE_ALPHA_TO_COVERAGE`、`samples == 0` 退回 `discard`；外滩黄浦江接入平面剪影替身倒影与近岸暗化，四关高度雾参数化；主角车模升级为 `BRM3`（`racer.brm` 48,552 顶点 / 3,107,336 B，`racer-body.brm` 30,504 顶点 / 1,952,264 B，`racer-wheel.brm` 4,512 顶点 / 288,776 B），接入赛车双条纹涂装、碳纤维尾翼/扩散器、人字胎纹与绒毛质感。
+- **校验结果（全部在最终代码后复跑通过）。**
+  - `python tools/check_bear_racer_perf.py`：52 项（分位数、掉帧/gap、跨窗口连续性、1,200 槽环形上限、扩展精确匹配、900 字符分段、L0–L4 自动降档迟滞/冷却/恢复）全部通过；
+  - `python tools/check_bear_racer_egl.py`：55 项全部通过；
+  - `python tools/check_bear_racer_graphics.py`：67 项 JVM 资源/故障注入检查（含 `BRM1/2/3`、Bloom FBO 创建/故障清理、ETC1 扩展缺失/上传失败降级）、30 项半精度检查、15 个 `BRM3` Prefab 合法性、ETC1/PNG SHA-256 同源校验及车模拆分复原全部通过；
+  - `BearRacerBoardCheck`：122 项规则检查全部通过（`BearRacerBoard` 零改动）；
+  - `gradlew.bat --offline "-Pandroid.overridePathCheck=true" :app:assembleDebug :app:lintDebug`：`BUILD SUCCESSFUL`（0 错误）；
+  - `node tools/check_bear_racer_preview.cjs`：同源无头 WebGL 1080p 四关、快切、右转、冲刺/刹车、隧道、3840 × 2160 四关、4K 桥梁、`mediump` 编译与 4K 渲染、关闭阴影、关闭/恢复 Bloom 全部通过（`pass: true`、`glError: 0`、`errors: []`），并已人工核验最新 4K 截图。
+- **未测范围与后续。** 本次主机无连接 ADB / MiTV-ASTRO 真机，`BearRacerPerf` 实机日志（GPU 扩展、4K 帧时间 P50/P95/P99、切关耗时、PSS 内存）、原生硬件 ETC1/A2C/MSAA 效果、双 Surface 合成与手柄动态试玩仍待真机采集验收。
+
 ### 0.16.0 二期：光学质感、造型、构图与二轮评审闭环（2026-12-15）
 
 - **模型与材质贴图。** `tools/model_bear_racer_3d.py` 经 Blender 3.3.21 重建并烘焙确定性 BVH 半球顶点 AO，导出 `racer.brm`（48,552 顶点 / 2,718,920 字节）、`racer-body.brm`（30,504 顶点 / 1,708,232 字节）与 `racer-wheel.brm`（4,512 顶点 / 252,680 字节），运行时唯一上传顶点数 `35,016`；修正非等比缩放倒角、缩小座椅与头枕露出小熊橙色赛服，并重做向右后飘扬波浪围巾、侧裙、轮拱及非金属清漆/深红 HDR 尾灯。`tools/generate_bear_racer_materials.py` 生成语义化 1024² `surface-detail.png`（1,592,118 字节）与 `surface-normal.png`（1,819,755 字节），分离云层 `G` 通道与沙漠地面程序化风吹沙纹。

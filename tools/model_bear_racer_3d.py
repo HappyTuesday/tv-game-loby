@@ -349,11 +349,35 @@ def export():
                 v = matrix @ mesh.vertices[loop.vertex_index].co
                 n = (normals @ loop.normal).normalized()
                 ao = 1.0 if emissive > .5 else ao_cache[loop.vertex_index]
+                # Map hero car parts to world-albedo-atlas row 3 (4x4 grid, pad 0.008).
+                name_obj = obj.name
+                uv = (-1.0, -1.0)
+                if name_obj in ("Monocoque", "Front nose", "Cockpit cowl"):
+                    lu = max(0.0, min(1.0, (v.x + 0.72) / 1.44))
+                    lv = max(0.0, min(1.0, (v.y + 1.55) / 3.10))
+                    uv = (0.008 + lu * 0.234, 0.758 + lv * 0.234)
+                elif name_obj in ("Rear wing", "Rear diffuser", "Front splitter", "Wing upright"):
+                    lu = ((v.x + 1.0) * 0.5) % 1.0
+                    lv = ((v.y + v.z + 2.0) * 0.5) % 1.0
+                    uv = (0.258 + lu * 0.234, 0.758 + lv * 0.234)
+                elif name_obj.startswith("Tyre") and not name_obj.startswith("Tyre shoulder"):
+                    wy = v.y - (1.0 if v.y > 0 else -.96)
+                    wz = v.z - .43
+                    ang = (math.atan2(wz, wy) / math.tau) % 1.0
+                    ax = max(0.0, min(1.0, (abs(v.x) - 0.58) / 0.36))
+                    uv = (0.508 + ax * 0.234, 0.758 + ang * 0.234)
+                elif name_obj in ("Bear head", "Bear ear"):
+                    ang = (math.atan2(v.y - 0.04, v.x) / math.tau) % 1.0
+                    el = max(0.0, min(1.0, (v.z - 1.46) / 0.84))
+                    uv = (0.758 + ang * 0.234, 0.758 + el * 0.110)
+
                 # Multiply baked AO in linear space before converting to sRGB.
+                # For atlas-mapped surfaces, encode AO tint so atlas provides full vibrant albedo.
+                base_lin = (1.0, 1.0, 1.0) if uv[0] >= 0.0 else linear
                 color = tuple(12.92 * (c * ao) if (c * ao) <= .0031308 else
-                              1.055 * (c * ao) ** (1 / 2.4) - .055 for c in linear)
+                              1.055 * (c * ao) ** (1 / 2.4) - .055 for c in base_lin)
                 vertex = (v.x, v.z, -v.y, n.x, n.z, -n.y,
-                          *color, emissive, *surface)
+                          *color, emissive, *surface, uv[0], uv[1])
                 vertices.append(vertex)
                 if not is_wheel:
                     body.append(vertex)
@@ -367,10 +391,10 @@ def export():
             raise ValueError(f"{name} has invalid vertex count: {len(data)}")
         path = OUTPUT.with_name(name + ".brm")
         with path.open("wb") as handle:
-            handle.write(b"BRM2")
+            handle.write(b"BRM3")
             handle.write(struct.pack("<I", len(data)))
             for vertex in data:
-                handle.write(struct.pack("<14f", *vertex))
+                handle.write(struct.pack("<16f", *vertex))
         print(f"EXPORTED {len(data)} vertices, {path.stat().st_size} bytes: {path}")
 
 

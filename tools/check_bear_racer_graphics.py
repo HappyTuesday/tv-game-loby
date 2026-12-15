@@ -2,12 +2,16 @@
 
 python tools/check_bear_racer_graphics.py (JDK 17+, no Python packages required)
 """
+import hashlib
+import json
 import os
 from pathlib import Path
 import re
 import subprocess
 import math
 import struct
+from PIL import Image
+import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 JAVA = ROOT / "app/src/main/java/tv/gamelobby/android"
@@ -23,8 +27,10 @@ public class Context {
 package android.content.res;
 public class AssetManager {
  public boolean missing;
+ public static java.util.Map<String,byte[]> files=new java.util.HashMap<>();
  public java.io.InputStream open(String name)throws java.io.IOException {
   if(missing)throw new java.io.IOException("injected missing texture");
+  if(files.containsKey(name))return new java.io.ByteArrayInputStream(files.get(name));
   return new java.io.ByteArrayInputStream(new byte[0]);
  }
 }""",
@@ -69,8 +75,9 @@ public class GLES20 {
  public static float anisotropy;public static String extensions="";
  public static byte[] pixel;public static float[] vertices;
  public static final Set<Integer> textures=new HashSet<>(),buffers=new HashSet<>(),frames=new HashSet<>(),depths=new HashSet<>();
+ public static int compressedUploads;
  public static void reset(){
-  precision=23;maxTexture=maxRenderbuffer=4096;error=id=targetSize=failSize=0;
+  precision=23;maxTexture=maxRenderbuffer=4096;error=id=targetSize=failSize=compressedUploads=0;
   failAll=false;anisotropy=0;extensions="";pixel=null;
   textures.clear();buffers.clear();frames.clear();depths.clear();
  }
@@ -80,14 +87,20 @@ public class GLES20 {
  public static void glTexParameterf(int t,int k,float v){anisotropy=v;}
  public static void glGetShaderPrecisionFormat(int s,int t,int[] r,int ri,int[] p,int pi){p[pi]=precision;}
  public static void glGetIntegerv(int k,int[] out,int i){out[i]=k==GL_MAX_TEXTURE_SIZE?maxTexture:maxRenderbuffer;}
- static void gen(int[] out,int off,Set<Integer> set){out[off]=++id;set.add(id);}
- static void del(int[] out,int off,Set<Integer> set){set.remove(out[off]);}
- public static void glGenTextures(int n,int[] out,int off){gen(out,off,textures);}
- public static void glDeleteTextures(int n,int[] out,int off){del(out,off,textures);}
- public static void glGenFramebuffers(int n,int[] out,int off){gen(out,off,frames);}
- public static void glDeleteFramebuffers(int n,int[] out,int off){del(out,off,frames);}
- public static void glGenRenderbuffers(int n,int[] out,int off){gen(out,off,depths);}
- public static void glDeleteRenderbuffers(int n,int[] out,int off){del(out,off,depths);}
+ static void gen(int n,int[] out,int off,Set<Integer> set){for(int k=0;k<n;k++){out[off+k]=++id;set.add(id);}}
+ static void del(int n,int[] out,int off,Set<Integer> set){for(int k=0;k<n;k++){set.remove(out[off+k]);}}
+ public static void glGenTextures(int n,int[] out,int off){gen(n,out,off,textures);}
+ public static void glDeleteTextures(int n,int[] out,int off){del(n,out,off,textures);}
+ public static void glGenFramebuffers(int n,int[] out,int off){gen(n,out,off,frames);}
+ public static void glDeleteFramebuffers(int n,int[] out,int off){del(n,out,off,frames);}
+ public static void glGenRenderbuffers(int n,int[] out,int off){gen(n,out,off,depths);}
+ public static void glDeleteRenderbuffers(int n,int[] out,int off){del(n,out,off,depths);}
+ public static void glCompressedTexImage2D(int t,int lvl,int fmt,int w,int h,int b,int size,Buffer data){
+  if(failAll)error=999; else compressedUploads++;
+ }
+ public static void glEnableVertexAttribArray(int a){}
+ public static void glDisableVertexAttribArray(int a){}
+ public static void glVertexAttrib2f(int a,float x,float y){}
  public static void glBindTexture(int t,int v){boundTexture=v;}
  public static void glTexParameteri(int t,int k,int v){}
  public static void glGenerateMipmap(int t){}
@@ -104,8 +117,8 @@ public class GLES20 {
  public static int glCheckFramebufferStatus(int target){
   return failAll||targetSize==failSize?999:GL_FRAMEBUFFER_COMPLETE;
  }
- public static void glGenBuffers(int n,int[] out,int off){gen(out,off,buffers);}
- public static void glDeleteBuffers(int n,int[] out,int off){del(out,off,buffers);}
+ public static void glGenBuffers(int n,int[] out,int off){gen(n,out,off,buffers);}
+ public static void glDeleteBuffers(int n,int[] out,int off){del(n,out,off,buffers);}
  public static void glBindBuffer(int t,int v){}
  public static void glBufferData(int t,int size,Buffer data,int usage){
   FloatBuffer src=(FloatBuffer)data;vertices=new float[size/4];src.get(vertices);
@@ -123,7 +136,8 @@ public class GraphicsCheck {
  static void check(boolean value,String label){checks++;if(!value)throw new AssertionError(label);}
  static void clean(){check(GLES20.textures.isEmpty()&&GLES20.frames.isEmpty()&&GLES20.depths.isEmpty(),"optional resources cleaned");}
  static byte[] data(int version,int count){
-  ByteBuffer b=ByteBuffer.allocate(8+Math.max(0,count)*(version==1?10:14)*4).order(ByteOrder.LITTLE_ENDIAN);
+  int floats=version==1?10:(version==3?16:14);
+  ByteBuffer b=ByteBuffer.allocate(8+Math.max(0,count)*floats*4).order(ByteOrder.LITTLE_ENDIAN);
   b.put(new byte[]{66,82,77,(byte)(48+version)}).putInt(count);
   while(b.hasRemaining())b.putFloat(0);
   return b.array();
@@ -173,11 +187,16 @@ public class GraphicsCheck {
   GLES20.reset();
   BearRacerMesh mesh=BearRacerMesh.load(new ByteArrayInputStream(data(1,3)));
   check(GLES20.vertices.length==42&&GLES20.vertices[11]==.65f&&GLES20.vertices[13]==1,"BRM1 defaults");
+  check(!mesh.hasUv&&mesh.stride()==56&&mesh.bytes()==168,"BRM1 stride/bytes");
   mesh.release();check(GLES20.buffers.isEmpty(),"mesh release");
   mesh=BearRacerMesh.load(new ByteArrayInputStream(data(2,3)));
-  check(GLES20.vertices.length==42,"BRM2 accepted");mesh.release();
+  check(GLES20.vertices.length==42&&!mesh.hasUv&&mesh.stride()==56,"BRM2 accepted");mesh.release();
+  mesh=BearRacerMesh.load(new ByteArrayInputStream(data(3,3)));
+  check(GLES20.vertices.length==48&&mesh.hasUv&&mesh.stride()==64&&mesh.bytes()==192,"BRM3 accepted with UV");
+  mesh.draw(0,1,2,3,4);mesh.release();
   bad(new byte[0],"empty");bad(data(2,0),"zero vertices");bad(data(2,4),"non-triangle");
   byte[] invalid=data(2,3);invalid[0]=0;bad(invalid,"bad magic");
+  invalid=data(3,3);invalid[3]=52;bad(invalid,"BRM4 unknown magic rejected");
   invalid=data(2,3);ByteBuffer.wrap(invalid).order(ByteOrder.LITTLE_ENDIAN).putFloat(8,Float.NaN);bad(invalid,"NaN");
   invalid=data(2,3);ByteBuffer.wrap(invalid).order(ByteOrder.LITTLE_ENDIAN).putInt(4,60003);bad(invalid,"over budget");
   bad(java.util.Arrays.copyOf(data(2,3),10),"truncated");bad(java.util.Arrays.copyOf(data(2,3),177),"trailing data");
@@ -185,8 +204,28 @@ public class GraphicsCheck {
    Path p=Paths.get(args[0],"app/src/main/assets/bear-racer/"+name+".brm");
    if(Files.size(p)>314572800)throw new AssertionError("file size limit");
    try(InputStream in=Files.newInputStream(p)){mesh=BearRacerMesh.load(in);}
-   check(GLES20.vertices.length>0,"real "+name+" loads");mesh.release();
+   check(GLES20.vertices.length>0&&mesh.hasUv,"real "+name+" loads as BRM3");mesh.release();
   }
+  // Bloom FBO allocation, failure cleanup, and release.
+  GLES20.reset();
+  BearRacerMaterials.Bloom bl=BearRacerMaterials.Bloom.create();
+  check(bl!=null&&GLES20.frames.size()==3&&GLES20.textures.size()==3&&GLES20.depths.size()==1,"bloom target created");
+  bl.release();clean();
+  GLES20.reset();GLES20.failAll=true;
+  check(BearRacerMaterials.Bloom.create()==null,"bloom failure returns null");
+  check(GLES20.glGetError()==GLES20.GL_NO_ERROR,"bloom failure drains GL errors");clean();
+  // ETC1 atlas loading, missing-extension fallback, and real ETC1 asset upload.
+  GLES20.reset();context.assets.missing=false;
+  byte[] etcBytes=Files.readAllBytes(Paths.get(args[0],"app/src/main/assets/bear-racer/foliage-rgb.etc1"));
+  context.assets.files.put("bear-racer/foliage-rgb.etc1",etcBytes);
+  int fallbackId=BearRacerMaterials.loadEtc1Atlas(context,"bear-racer/foliage-rgb.etc1",false,0xffffffff);
+  check(fallbackId!=0&&GLES20.compressedUploads==0&&GLES20.textures.size()==1,"missing ETC1 ext falls back cleanly");
+  GLES20.reset();GLES20.extensions="GL_OES_compressed_ETC1_RGB8_texture GL_EXT_texture_filter_anisotropic";
+  int etcId=BearRacerMaterials.loadEtc1Atlas(context,"bear-racer/foliage-rgb.etc1",false,0xffffffff);
+  check(etcId!=0&&GLES20.compressedUploads==11&&GLES20.textures.size()==1,"valid ETC1 1024^2 uploads all 11 mip levels");
+  GLES20.reset();GLES20.extensions="GL_OES_compressed_ETC1_RGB8_texture";GLES20.failAll=true;
+  int errId=BearRacerMaterials.loadEtc1Atlas(context,"bear-racer/foliage-rgb.etc1",false,0xffffffff);
+  check(errId!=0&&GLES20.glGetError()==GLES20.GL_NO_ERROR,"ETC1 upload error falls back cleanly");
   check(GLES20.buffers.isEmpty(),"all mesh resources released");
   System.out.println("BearRacer graphics checks passed: "+checks+
    " (JVM resource/error control flow; GPU and Android composition not measured)");
@@ -222,13 +261,40 @@ def main():
         if path.stat().st_size > 314572800:
             raise ValueError(f"File exceeds 300 MiB: {path}")
         raw = path.read_bytes()
-        assert raw[:4] == b"BRM2"
+        magic = raw[:4]
+        assert magic in (b"BRM2", b"BRM3"), f"Unexpected magic {magic} for {name}"
+        floats = 16 if magic == b"BRM3" else 14
         count = struct.unpack_from("<I", raw, 4)[0]
-        assert len(raw) == 8 + count * 56
-        meshes[name] = list(struct.iter_unpack("<14f", raw[8:]))
+        assert len(raw) == 8 + count * floats * 4
+        meshes[name] = list(struct.iter_unpack(f"<{floats}f", raw[8:]))
         for vertex in meshes[name]:
             assert all(math.isfinite(v) for v in vertex)
             assert abs(sum(n*n for n in vertex[3:6])-1) < .001
+    # Verify all BRM3 scenery prefabs
+    props_dir = ROOT / "app/src/main/assets/bear-racer/props"
+    prop_files = sorted(props_dir.glob("*.brm"))
+    assert len(prop_files) >= 15, f"Expected >= 15 BRM3 scenery prefabs, found {len(prop_files)}"
+    for pf in prop_files:
+        raw = pf.read_bytes()
+        assert raw[:4] == b"BRM3", f"Expected BRM3 for {pf.name}"
+        count = struct.unpack_from("<I", raw, 4)[0]
+        assert count >= 3 and count % 3 == 0 and len(raw) == 8 + count * 64
+        for vertex in struct.iter_unpack("<16f", raw[8:]):
+            assert all(math.isfinite(v) for v in vertex)
+            assert abs(sum(n*n for n in vertex[3:6])-1) < .002
+    # Verify ETC1 atlases match their PNG preview twins (dimensions, mip count, SHA-256 source hash)
+    manifest = json.loads((ROOT / "assets/bear-racer/atlas-preview/atlas-manifest.json").read_text(encoding="utf-8"))
+    for key in ("world-albedo-atlas", "foliage-rgb", "foliage-alpha"):
+        etc_raw = (ROOT / f"app/src/main/assets/bear-racer/{key}.etc1").read_bytes()
+        assert etc_raw[:4] == b"ETC1"
+        ew, eh, elv = struct.unpack_from("<III", etc_raw, 4)
+        ehash = etc_raw[16:48].hex()
+        png_img = Image.open(ROOT / f"assets/bear-racer/atlas-preview/{key}.png").convert("RGB")
+        assert png_img.size == (ew, eh)
+        png_hash = hashlib.sha256(np.asarray(png_img, dtype=np.uint8).tobytes()).hexdigest()
+        assert ehash == png_hash == manifest[key]["sha256"], f"ETC1/PNG source hash mismatch for {key}"
+        assert elv == manifest[key]["levels"]
+    print(f"Scenery BRM3 ({len(prop_files)} prefabs) and ETC1/PNG twin SHA-256 checks passed")
     complete = meshes["racer"]
     assert max(abs(v[0]) for v in complete) <= .951
     assert max(abs(v[2]) for v in complete) <= 1.651
@@ -249,7 +315,7 @@ def main():
           f"{len(meshes['racer-body']) + len(meshes['racer-wheel'])}, "
           f"full model: {len(complete)}")
     sources = {}
-    for name in ("BearRacerMaterials", "BearRacerMesh"):
+    for name in ("BearRacerMaterials", "BearRacerMesh", "BearRacerPerf"):
         path = JAVA / (name + ".java")
         if path.stat().st_size > 314572800:
             raise ValueError(f"File exceeds 300 MiB: {path}")

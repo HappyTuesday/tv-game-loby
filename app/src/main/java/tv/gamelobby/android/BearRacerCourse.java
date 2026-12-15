@@ -30,8 +30,36 @@ final class BearRacerCourse {
         return 2.5f + 22.5f * t * t;
     }
 
+    static final class ChunkData {
+        final float[] terrain;
+        final float[] lights;
+        final float[] props;
+        final float[] foliage;
+
+        ChunkData(float[] terrain, float[] lights, float[] props, float[] foliage) {
+            this.terrain = terrain;
+            this.lights = lights;
+            this.props = props;
+            this.foliage = foliage;
+        }
+    }
+
     static BearRacerMesh build(int level, int index) {
-        BearRacerMesh.Builder mesh = new BearRacerMesh.Builder();
+        ChunkData data = buildChunkData(level, index, null);
+        return new BearRacerMesh(data.terrain, BearRacerMesh.FLOATS);
+    }
+
+    static BearRacerMesh buildLights(int level, int index) {
+        ChunkData data = buildChunkData(level, index, null);
+        return data.lights != null ? new BearRacerMesh(data.lights, BearRacerMesh.FLOATS) : null;
+    }
+
+    /** Pure-CPU deterministic chunk builder safe for background HandlerThread streaming. */
+    static ChunkData buildChunkData(int level, int index, BearRacerScenery sc) {
+        BearRacerMesh.Builder mesh = new BearRacerMesh.Builder(false);
+        BearRacerMesh.Builder lightMesh = new BearRacerMesh.Builder(false);
+        BearRacerMesh.Builder propsMesh = new BearRacerMesh.Builder(true);
+        BearRacerMesh.Builder foliageMesh = new BearRacerMesh.Builder(true);
         float start = index * CHUNK;
         for (float z = start; z < start + CHUNK; z += 4f) {
             float next = z + 4f;
@@ -79,6 +107,14 @@ final class BearRacerCourse {
                             side * 2f - .055f, side * 2f + .055f, 0xffecebd7);
                 }
             }
+            // Reflective cat's-eye road studs in night & tunnel segments (flat flush micro-narrative).
+            if (sc != null && sc.catseyeStud != null && ((int) z) % 24 == 0
+                    && (level == 3 || zone == BearRacerBoard.Zone.TUNNEL)) {
+                for (int side : new int[]{-1, 1}) {
+                    propsMesh.appendRaw(sc.catseyeStud, a + side * 2f, y + .006f, z, 0f,
+                            1f, 1f, 1f, 1f, 1f, 1f);
+                }
+            }
             if (bridge || level == 1 || level == 3) {
                 mesh.surface(BearRacerMesh.METAL, .34f, .70f, 2);
                 int postColor = 0xffb2c1be;
@@ -97,36 +133,84 @@ final class BearRacerCourse {
                 }
             }
             if (zone == BearRacerBoard.Zone.TUNNEL) tunnel(mesh, a, y, z, b, y2, next);
+
+            // Roadside organic shrub / grass / scrub tufts strictly outside ROAD_HALF_WIDTH + 0.4f.
+            if (sc != null && !bridge && zone != BearRacerBoard.Zone.TUNNEL && ((int) z) % 8 == 0) {
+                float j1 = noise((int) z, level * 13 + 3);
+                float j2 = noise((int) z, level * 17 + 7);
+                if (level == 0 && sc.desertScrubFoliage != null) {
+                    for (int side : new int[]{-1, 1}) {
+                        float sx = a + side * (8.4f + (side < 0 ? j1 : j2) * 5.2f);
+                        float scl = 0.72f + j1 * 0.55f;
+                        foliageMesh.appendRaw(sc.desertScrubFoliage, sx, y - .12f, z + j2 * 3f,
+                                j1 * 6.28f, scl, scl, scl, 0.80f, 0.74f, 0.58f);
+                    }
+                } else if ((level == 1 || level == 2) && sc.shrubFoliage != null) {
+                    int[] sides = level == 1 ? new int[]{-1} : new int[]{-1, 1};
+                    for (int side : sides) {
+                        float sx = a + side * (8.3f + (side < 0 ? j1 : j2) * 3.8f);
+                        float scl = 0.78f + j2 * 0.65f;
+                        foliageMesh.appendRaw(sc.shrubFoliage, sx, y - .12f, z + j1 * 2.5f,
+                                j2 * 6.28f, scl, scl, scl, 0.64f + 0.08f * j1, 0.74f, 0.58f);
+                    }
+                }
+            }
+
             if (((int) z) % 12 == 0 && zone != BearRacerBoard.Zone.TUNNEL) {
                 float side = (((int) z / 12) & 1) == 0 ? -1 : 1;
-                float x = a + side * (9 + noise((int) z, 9) * 4);
-                if (level == 0) cactus(mesh, x, y - .12f, z, 1.1f + noise((int) z, 2));
-                if (level == 1 && side < 0) palm(mesh, x, y - .12f, z);
-                if (level == 2 && !bridge) tree(mesh, x, y - .12f, z);
-                if (level == 3) lamp(mesh, a + side * 8, y - .045f, z);
+                float n = noise((int) z, 9);
+                float x = a + side * (9 + n * 4);
+                float yaw = noise((int) z, 5) * 6.283f;
+                if (level == 0) {
+                    float scl = 0.92f + noise((int) z, 2) * 0.55f;
+                    if (sc != null && sc.cactusHero != null) {
+                        float cactusYaw = (noise((int) z, 5) - 0.5f) * 1.1f;
+                        propsMesh.appendRaw(sc.cactusHero, x, y - .12f, z, cactusYaw, scl, scl, scl, 0.88f, 0.92f, 0.84f);
+                    } else {
+                        cactus(mesh, x, y - .12f, z, 1.1f + noise((int) z, 2));
+                    }
+                }
+                if (level == 1 && side < 0) {
+                    if (sc != null && sc.palmTrunk != null && sc.palmFoliage != null) {
+                        float scl = 0.92f + n * 0.30f;
+                        // Lean gently out toward the ocean (+X)
+                        float palmYaw = -0.35f + (n - 0.5f) * 0.6f;
+                        propsMesh.appendRaw(sc.palmTrunk, x, y - .12f, z, palmYaw, scl, scl, scl, 0.92f, 0.90f, 0.86f);
+                        foliageMesh.appendRaw(sc.palmFoliage, x, y - .12f, z, palmYaw, scl, scl, scl, 0.70f, 0.78f, 0.64f);
+                    } else {
+                        palm(mesh, x, y - .12f, z);
+                    }
+                }
+                if (level == 2 && !bridge) {
+                    if (sc != null && sc.canopyTrunk != null && sc.canopyFoliage != null) {
+                        float scl = 0.90f + n * 0.42f;
+                        propsMesh.appendRaw(sc.canopyTrunk, x, y - .12f, z, yaw, scl, scl, scl, 0.90f, 0.88f, 0.84f);
+                        foliageMesh.appendRaw(sc.canopyFoliage, x, y - .12f, z, yaw, scl, scl, scl, 0.68f, 0.78f, 0.66f);
+                    } else {
+                        tree(mesh, x, y - .12f, z);
+                    }
+                }
+                if (level == 3) {
+                    lamp(mesh, a + side * 8, y - .045f, z);
+                    lightMesh.lightPool(a + side * 5.6f, y + .022f, z, 4.4f, 5.2f, 0xffffc86b, 16);
+                    // Roadside street trees along the right Bund promenade illuminated by streetlamps
+                    if (side > 0 && ((int) z) % 24 == 0 && sc != null
+                            && sc.canopyTrunk != null && sc.canopyFoliage != null) {
+                        float scl = 0.78f + n * 0.16f;
+                        propsMesh.appendRaw(sc.canopyTrunk, a + 11.4f, y - .12f, z + 6f, yaw,
+                                scl, scl, scl, 0.72f, 0.78f, 0.85f);
+                        foliageMesh.appendRaw(sc.canopyFoliage, a + 11.4f, y - .12f, z + 6f, yaw,
+                                scl, scl, scl, 0.65f, 0.74f, 0.78f);
+                    }
+                }
             }
         }
-        scenery(mesh, level, start, index);
-        return mesh.upload();
-    }
-
-    static BearRacerMesh buildLights(int level, int index) {
-        if (level != 3) return null;
-        BearRacerMesh.Builder mesh = new BearRacerMesh.Builder();
-        float start = index * CHUNK;
-        boolean hasAny = false;
-        for (float z = start; z < start + CHUNK; z += 4f) {
-            if (((int) z) % 12 != 0 || BearRacerBoard.zoneAt(level, z) == BearRacerBoard.Zone.TUNNEL) {
-                continue;
-            }
-            float a = center(level, z);
-            float y = height(z);
-            float side = (((int) z / 12) & 1) == 0 ? -1 : 1;
-            // Ground pool sits directly beneath the luminaire arm on the exact side & curve.
-            mesh.lightPool(a + side * 5.6f, y + .022f, z, 4.4f, 5.2f, 0xffffc86b, 16);
-            hasAny = true;
-        }
-        return hasAny ? mesh.upload() : null;
+        scenery(mesh, propsMesh, foliageMesh, level, start, index, sc);
+        return new ChunkData(
+                mesh.array(),
+                lightMesh.isEmpty() ? null : lightMesh.array(),
+                propsMesh.isEmpty() ? null : propsMesh.array(),
+                foliageMesh.isEmpty() ? null : foliageMesh.array());
     }
 
     private static void strip(BearRacerMesh.Builder m, float a, float y, float z,
@@ -168,10 +252,12 @@ final class BearRacerCourse {
         }
     }
 
-    private static void scenery(BearRacerMesh.Builder m, int level, float z, int index) {
+    private static void scenery(BearRacerMesh.Builder m, BearRacerMesh.Builder props,
+            BearRacerMesh.Builder foliage, int level, float z, int index, BearRacerScenery sc) {
         float x = center(level, z), y = height(z);
         for (int side : new int[]{-1, 1}) {
             float n = noise(index, side + 4);
+            float yaw = noise(index, side + 19) * 6.283f;
             if (level == 0) {
                 m.surface(BearRacerMesh.GROUND, .98f, 0, .125f);
                 m.ellipsoid(x + side * (48 + n * 26), y - 5, z + 20, 36 + n * 24, 9 + n * 13, 30,
@@ -180,11 +266,26 @@ final class BearRacerCourse {
                 int mesaTop = 0xffb39072;
                 m.frustumSmooth(x + side * 145, y - 6, z + 16, 62, 26, 22 + n * 20,
                         BearRacerMesh.Builder.shade(mesaTop, .65f), mesaTop, 16);
+                if (sc != null && sc.desertRock != null) {
+                    float rs = 0.85f + n * 1.15f;
+                    props.appendRaw(sc.desertRock, x + side * (16 + n * 16), y - .12f, z + 14 + n * 14,
+                            yaw, rs, rs * 0.9f, rs, 1f, 0.96f, 0.92f);
+                }
             } else if (level == 1) {
                 if (side < 0) {
                     m.surface(BearRacerMesh.GROUND, .96f, 0, .125f);
                     m.ellipsoid(x - 66, y - 8, z + 18, 40, 18 + n * 22, 34, 0xff5a7d65, 24, 12);
-                    tree(m, x - 18, y - .12f, z + 10);
+                    if (sc != null && sc.canopyTrunk != null && sc.canopyFoliage != null) {
+                        float ts = 1.05f + n * 0.45f;
+                        props.appendRaw(sc.canopyTrunk, x - 18, y - .12f, z + 10, yaw, ts, ts, ts, 0.90f, 0.88f, 0.84f);
+                        foliage.appendRaw(sc.canopyFoliage, x - 18, y - .12f, z + 10, yaw, ts, ts, ts, 0.68f, 0.78f, 0.64f);
+                    } else {
+                        tree(m, x - 18, y - .12f, z + 10);
+                    }
+                    if (sc != null && sc.cliffRock != null) {
+                        float rs = 0.9f + n * 0.95f;
+                        props.appendRaw(sc.cliffRock, x - 24 - n * 8, y - .12f, z + 24, yaw, rs, rs * 0.85f, rs, 1f, 1f, 1f);
+                    }
                 } else if (index % 4 == 1) {
                     m.surface(BearRacerMesh.WOOD, .85f, 0, 1);
                     m.boxAO(x + 65 + n * 18, y + .1f, z + 16, 1.8f, .6f, 4.3f, 0xff9a8a6c, 0xffeee8d1);
@@ -196,6 +297,20 @@ final class BearRacerCourse {
                 m.surface(BearRacerMesh.STONE, .95f, 0, .25f);
                 m.ellipsoid(x + side * (64 + n * 24), -24, z + 20, 40 + n * 20, 38 + n * 28, 36,
                         index % 2 == 0 ? 0xff4c6958 : 0xff627f6d, 24, 12);
+                boolean inBridge = BearRacerBoard.zoneAt(level, z + 16) == BearRacerBoard.Zone.BRIDGE;
+                if (sc != null && sc.cliffRock != null) {
+                    float rs = 1.6f + n * 2.0f;
+                    float ry = inBridge ? -22.8f : y - .12f;
+                    float rx = x + side * (inBridge ? (24 + n * 16) : (15 + n * 10));
+                    props.appendRaw(sc.cliffRock, rx, ry, z + 16 + n * 12, yaw, rs, rs * 1.15f, rs, 0.94f, 0.98f, 0.95f);
+                }
+                // Hillside gnarled trees perched along upper gorge rims for layered depth
+                if (sc != null && sc.canopyTrunk != null && sc.canopyFoliage != null && !inBridge) {
+                    float ts = 1.15f + n * 0.55f;
+                    float tx = x + side * (22 + n * 12);
+                    props.appendRaw(sc.canopyTrunk, tx, y + 1.8f, z + 26, yaw, ts, ts, ts, 0.88f, 0.90f, 0.88f);
+                    foliage.appendRaw(sc.canopyFoliage, tx, y + 1.8f, z + 26, yaw, ts, ts, ts, 0.66f, 0.76f, 0.66f);
+                }
                 for (float towerZ : new float[]{620f, 1130f}) {
                     if (towerZ >= z && towerZ < z + CHUNK) {
                         m.surface(BearRacerMesh.STONE, .74f, 0, .5f);
@@ -212,27 +327,44 @@ final class BearRacerCourse {
                 }
             } else if (side < 0) {
                 // Pudong skyline across the river; Oriental Pearl Tower appears strictly once.
-                int skyColor = index % 2 == 0 ? 0xff3b4d66 : 0xff465a75;
-                building(m, x - 115, y - .12f, z + 10, 8 + n * 8, 18 + n * 44, 14, skyColor,
-                        index, 1, -1);
+                if (sc != null && sc.pudongTower != null) {
+                    float sw = 0.72f + n * 0.65f;
+                    float sh = 0.45f + n * 0.75f;
+                    props.appendRaw(sc.pudongTower, x - 115, y - .12f, z + 10, 0f, sw, sh, sw, 1f, 1f, 1f);
+                } else {
+                    int skyColor = index % 2 == 0 ? 0xff3b4d66 : 0xff465a75;
+                    building(m, x - 115, y - .12f, z + 10, 8 + n * 8, 18 + n * 44, 14, skyColor,
+                            index, 1, -1);
+                }
                 if (index == 28) {
-                    m.surface(BearRacerMesh.METAL, .36f, .55f, .5f);
-                    m.frustumSmooth(x - 89, y - .12f, z + 12, 1.5f, 1.0f, 44f, 0xff5d647a, 0xffa6aec4, 16);
-                    m.ellipsoid(x - 89, y + 16.88f, z + 12, 6, 5.7f, 6, 0xffc85d7e, 24, 12);
-                    m.ellipsoid(x - 89, y + 34.88f, z + 12, 3.6f, 3.5f, 3.6f, 0xffde7b9b, 20, 10);
-                    m.coneSmooth(x - 89, y + 41.88f, z + 12, .85f, 10f, 0xffc6c9d4, 0xffffffff, 12);
-                    for (int leg = -1; leg <= 1; leg++) {
-                        double angle = leg * Math.PI * 2 / 3;
-                        m.tube(x - 89 + (float) Math.cos(angle) * 6.5f, y - .12f, z + 12 + (float) Math.sin(angle) * 6.5f,
-                                x - 89, y + 15.88f, z + 12, .42f, 0xffb0b4c1, 6);
+                    if (sc != null && sc.orientalPearl != null) {
+                        props.appendRaw(sc.orientalPearl, x - 89, y - .12f, z + 12, 0f, 0.85f, 0.85f, 0.85f, 1f, 1f, 1f);
+                    } else {
+                        m.surface(BearRacerMesh.METAL, .36f, .55f, .5f);
+                        m.frustumSmooth(x - 89, y - .12f, z + 12, 1.5f, 1.0f, 44f, 0xff5d647a, 0xffa6aec4, 16);
+                        m.ellipsoid(x - 89, y + 16.88f, z + 12, 6, 5.7f, 6, 0xffc85d7e, 24, 12);
+                        m.ellipsoid(x - 89, y + 34.88f, z + 12, 3.6f, 3.5f, 3.6f, 0xffde7b9b, 20, 10);
+                        m.coneSmooth(x - 89, y + 41.88f, z + 12, .85f, 10f, 0xffc6c9d4, 0xffffffff, 12);
+                        for (int leg = -1; leg <= 1; leg++) {
+                            double angle = leg * Math.PI * 2 / 3;
+                            m.tube(x - 89 + (float) Math.cos(angle) * 6.5f, y - .12f, z + 12 + (float) Math.sin(angle) * 6.5f,
+                                    x - 89, y + 15.88f, z + 12, .42f, 0xffb0b4c1, 6);
+                        }
                     }
                 }
             } else {
                 // Varied historic Bund silhouettes along the right embankment.
                 int style = index % 3;
-                int wallColor = style == 0 ? 0xff9f8c76 : style == 1 ? 0xff7a808a : 0xff8c7d6d;
-                float bh = style == 0 ? 14f + n * 6f : style == 1 ? 11f + n * 5f : 17f + n * 8f;
-                building(m, x + 19 + n * 4f, y - .12f, z + 18, 10f, bh, 18f, wallColor, index, style, 1);
+                BearRacerMesh.RawMesh facade = sc == null ? null
+                        : (style == 0 ? sc.bundFacadeA : style == 1 ? sc.bundFacadeB : sc.bundFacadeC);
+                if (facade != null) {
+                    float sh = 0.88f + n * 0.32f;
+                    props.appendRaw(facade, x + 21.5f + n * 3f, y - .12f, z + 18, 0f, 1.0f, sh, 1.65f, 1f, 1f, 1f);
+                } else {
+                    int wallColor = style == 0 ? 0xff9f8c76 : style == 1 ? 0xff7a808a : 0xff8c7d6d;
+                    float bh = style == 0 ? 14f + n * 6f : style == 1 ? 11f + n * 5f : 17f + n * 8f;
+                    building(m, x + 19 + n * 4f, y - .12f, z + 18, 10f, bh, 18f, wallColor, index, style, 1);
+                }
             }
         }
     }

@@ -1,0 +1,28 @@
+{
+  "world-albedo-atlas": {
+    "width": 2048,
+    "height": 2048,
+    "levels": 12,
+    "sha256": "63acd242a6e2680551ae52bb853a0ea77df4cd879ace5f146ea29d73ba801a4b",
+    "etc1Bytes": 2796312
+  },
+  "foliage-rgb": {
+    "width": 1024,
+    "height": 1024,
+    "levels": 11,
+    "sha256": "589c5b45489100b0bb330fe287a7baa353eec5686581b84799a75344c504efe4",
+    "etc1Bytes": 699156
+  },
+  "foliage-alpha": {
+    "width": 1024,
+    "height": 1024,
+    "levels": 11,
+    "sha256": "5e9882d87337ace442b5e5da75039e186ac2eeb301f52cd34d1356cc48a7da03",
+    "etc1Bytes": 699156
+  },
+  "bund-skyline-refl": {
+    "width": 2048,
+    "height": 64,
+    "pngBytes": 10639
+  }
+}
