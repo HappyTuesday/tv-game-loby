@@ -1,5 +1,7 @@
 # 游戏大厅
 
+> 说明：本目录的九张宣传图和文案制作于 0.10.0（当时七款游戏），保留为历史素材；当前版本已包含九款游戏，最新功能与游戏目录以根目录 [README](../README.md) 为准。
+
 **给孩子玩的电视小游戏。用遥控器选游戏，按确定键就能玩。**
 
 [![九张宣传图总览](previews/overview.jpg)](posters/01-game-lobby.png)
@@ -101,7 +103,7 @@
 
 ## 运行
 
-构建、U 盘安装和验证步骤见[项目 README](../README.md)。当前版本 0.12.0，APK 从 `app/build/outputs/apk/debug/` 获取。
+构建、U 盘安装和验证步骤见[项目 README](../README.md)。本页素材为历史版本 0.12.0；当前版本与最新游戏目录以根目录 README 为准，APK 从 `app/build/outputs/apk/debug/` 获取。
 
 ## 图片授权
 
